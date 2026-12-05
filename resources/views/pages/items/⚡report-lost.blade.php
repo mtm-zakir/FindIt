@@ -2,6 +2,8 @@
 
 use App\Models\Category;
 use App\Models\Item;
+use App\Services\ItemMatchingService;
+use App\Services\NotificationService;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
@@ -22,7 +24,13 @@ new #[Layout('layouts.app')] #[Title('Report Lost Item')] class extends Componen
 
     public string $location = '';
 
-    public $photo = null;
+    public string $geo_location = '';
+
+    /** @var array<int, mixed> */
+    public array $photos = [];
+
+    /** @var array<int, mixed> */
+    public array $newPhotos = [];
 
     public function mount(): void
     {
@@ -31,10 +39,23 @@ new #[Layout('layouts.app')] #[Title('Report Lost Item')] class extends Componen
         $this->category_id = (string) (Category::query()->value('id') ?? '');
     }
 
-    public function removePhoto(): void
+    public function updatedNewPhotos(): void
     {
-        $this->photo = null;
-        $this->resetValidation('photo');
+        if ($this->newPhotos !== []) {
+            $this->photos = array_slice(array_merge($this->photos, $this->newPhotos), 0, 10);
+            $this->newPhotos = [];
+            $this->resetValidation(['photos', 'photos.*', 'newPhotos']);
+        }
+    }
+
+    public function removePhoto(int $index): void
+    {
+        if (array_key_exists($index, $this->photos)) {
+            unset($this->photos[$index]);
+            $this->photos = array_values($this->photos);
+        }
+
+        $this->resetValidation(['photos', 'photos.*']);
     }
 
     public function save(): void
@@ -47,10 +68,15 @@ new #[Layout('layouts.app')] #[Title('Report Lost Item')] class extends Componen
             'description' => ['required', 'string', 'min:10', 'max:2000'],
             'date_occurred' => ['required', 'date', 'before_or_equal:today'],
             'location' => ['required', 'string', 'max:255'],
-            'photo' => ['nullable', 'image', 'max:4096'],
+            'geo_location' => ['nullable', 'string', 'max:255'],
+            'photos' => ['nullable', 'array', 'max:10'],
+            'photos.*' => ['image', 'max:4096'],
         ]);
 
-        $imagePath = $this->photo ? $this->photo->store('items', 'local') : null;
+        $storedPaths = collect($this->photos)
+            ->map(fn ($file): string => $file->store('items', 'local'))
+            ->values()
+            ->all();
 
         $item = Item::query()->create([
             'user_id' => auth()->id(),
@@ -60,10 +86,14 @@ new #[Layout('layouts.app')] #[Title('Report Lost Item')] class extends Componen
             'description' => $validated['description'],
             'date_occurred' => $validated['date_occurred'],
             'location' => $validated['location'],
-            'image_path' => $imagePath,
+            'geo_location' => $validated['geo_location'] ?: null,
+            'image_path' => $storedPaths[0] ?? null,
+            'gallery_images' => $storedPaths !== [] ? $storedPaths : null,
             'status' => 'published',
             'approved_at' => now(),
         ]);
+
+        NotificationService::notifyMatchesForItem($item, app(ItemMatchingService::class));
 
         $this->dispatch('swal:success', [
             'title' => 'Lost Item Reported!',
@@ -141,6 +171,81 @@ new #[Layout('layouts.app')] #[Title('Report Lost Item')] class extends Componen
                         <flux:error name="location" />
                     </flux:field>
 
+                    <div
+                        class="sm:col-span-2"
+                        x-data="{
+                            locating: false,
+                            geoError: '',
+                            async fetchLocation() {
+                                this.geoError = '';
+                                if (!navigator.geolocation) {
+                                    this.geoError = 'Geolocation is not supported by your browser.';
+                                    return;
+                                }
+                                this.locating = true;
+                                navigator.geolocation.getCurrentPosition(
+                                    async (position) => {
+                                        const lat = position.coords.latitude.toFixed(5);
+                                        const lon = position.coords.longitude.toFixed(5);
+                                        let resolved = `${lat}, ${lon}`;
+                                        try {
+                                            const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lon}`, {
+                                                headers: { 'Accept': 'application/json' }
+                                            });
+                                            if (res.ok) {
+                                                const data = await res.json();
+                                                const a = data.address || {};
+                                                const parts = [
+                                                    a.suburb || a.neighbourhood || a.village || a.town || a.city_district,
+                                                    a.city || a.county || a.state_district
+                                                ].filter(Boolean);
+                                                if (parts.length > 0) {
+                                                    resolved = `${[...new Set(parts)].join(', ')} (${lat}, ${lon})`;
+                                                } else if (data.display_name) {
+                                                    resolved = `${data.display_name.split(',').slice(0, 2).join(',').trim()} (${lat}, ${lon})`;
+                                                }
+                                            }
+                                        } catch (e) {
+                                            // Keep coordinate fallback
+                                        }
+                                        $wire.set('geo_location', resolved);
+                                        this.locating = false;
+                                    },
+                                    (err) => {
+                                        this.locating = false;
+                                        this.geoError = err.code === 1
+                                            ? 'Location permission denied. You can skip this optional field.'
+                                            : 'Unable to detect location. You can skip this optional field.';
+                                    },
+                                    { enableHighAccuracy: true, timeout: 10000 }
+                                );
+                            }
+                        }"
+                    >
+                        <flux:field>
+                            <div class="flex items-center justify-between gap-2">
+                                <flux:label>GPS Geo-Location <span class="text-zinc-400">(Optional)</span></flux:label>
+                                <button
+                                    type="button"
+                                    @click="fetchLocation()"
+                                    :disabled="locating"
+                                    class="inline-flex items-center gap-1 rounded-md border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-[#047857] transition hover:bg-emerald-100 disabled:opacity-60"
+                                    title="Auto-fill GPS geo-location from device"
+                                >
+                                    <flux:icon.map-pin class="size-3.5" x-show="!locating" />
+                                    <svg x-show="locating" x-cloak class="size-3.5 animate-spin" viewBox="0 0 24 24" fill="none">
+                                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+                                    </svg>
+                                    <span x-text="locating ? 'Fetching GPS...' : 'Fetch Current Location'"></span>
+                                </button>
+                            </div>
+                            <flux:input wire:model="geo_location" placeholder="Enter GPS Geo-Location or click Fetch Current Location" />
+                            <p x-show="geoError" x-cloak x-text="geoError" class="mt-1 text-[11px] font-medium text-rose-600"></p>
+                            <flux:error name="geo_location" />
+                        </flux:field>
+                    </div>
+
                     <div class="sm:col-span-2">
                         <flux:field>
                             <flux:label>Description <span class="text-rose-500">*</span></flux:label>
@@ -152,30 +257,36 @@ new #[Layout('layouts.app')] #[Title('Report Lost Item')] class extends Componen
                     <div class="sm:col-span-2">
                         <flux:field>
                             <flux:label>
-                                Item Photograph
-                                <span class="text-zinc-400">(Optional for Lost Reports)</span>
+                                Item Photographs
+                                <span class="text-zinc-400">(Optional for Lost Reports, up to 10 photos)</span>
                             </flux:label>
                             <input
                                 type="file"
-                                wire:key="lost-photo-input-{{ $photo ? 'filled' : 'empty' }}"
-                                wire:model="photo"
+                                wire:key="lost-photos-input-{{ count($photos) }}"
+                                wire:model="newPhotos"
+                                multiple
                                 accept="image/*"
                                 class="block w-full rounded-md border border-zinc-300 bg-zinc-50 p-2 text-xs text-zinc-700 file:mr-3 file:rounded-md file:border-0 file:bg-[#047857] file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white"
                             />
-                            <flux:error name="photo" />
+                            <flux:error name="photos" />
+                            <flux:error name="photos.*" />
 
-                            @if ($photo)
-                                <div class="relative mt-2 inline-block">
-                                    <img src="{{ $photo->temporaryUrl() }}" alt="Preview" class="h-32 w-48 rounded-lg border border-zinc-200 object-cover" />
-                                    <button
-                                        type="button"
-                                        wire:click="removePhoto"
-                                        title="Remove photo"
-                                        aria-label="Remove photo"
-                                        class="absolute -top-2 -right-2 inline-flex size-6 items-center justify-center rounded-full border border-white bg-rose-600 text-white shadow-md transition hover:bg-rose-700"
-                                    >
-                                        <flux:icon.x-mark class="size-3.5" />
-                                    </button>
+                            @if (count($photos) > 0)
+                                <div class="mt-3 flex flex-wrap gap-3">
+                                    @foreach ($photos as $index => $photo)
+                                        <div wire:key="lost-photo-preview-{{ $index }}" class="relative inline-block">
+                                            <img src="{{ $photo->temporaryUrl() }}" alt="Preview {{ $index + 1 }}" class="h-28 w-40 rounded-lg border border-zinc-200 object-cover shadow-2xs" />
+                                            <button
+                                                type="button"
+                                                wire:click="removePhoto({{ $index }})"
+                                                title="Remove photo"
+                                                aria-label="Remove photo"
+                                                class="absolute -top-2 -right-2 inline-flex size-6 items-center justify-center rounded-full border border-white bg-rose-600 text-white shadow-md transition hover:bg-rose-700"
+                                            >
+                                                <flux:icon.x-mark class="size-3.5" />
+                                            </button>
+                                        </div>
+                                    @endforeach
                                 </div>
                             @endif
                         </flux:field>

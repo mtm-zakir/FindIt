@@ -18,7 +18,11 @@
                         {{ __('Dashboard') }}
                     </flux:sidebar.item>
 
-                    <flux:sidebar.item icon="globe-alt" :href="route('home')" :current="request()->routeIs('home')" wire:navigate>
+                    <flux:sidebar.item icon="bell" :href="route('notifications.index')" :current="request()->routeIs('notifications.*')" wire:navigate>
+                        {{ __('Notifications') }}
+                    </flux:sidebar.item>
+
+                    <flux:sidebar.item icon="globe-alt" :href="route('home')" :current="request()->routeIs('home')" target="_blank" rel="noopener noreferrer">
                         {{ __('Public Portal') }}
                     </flux:sidebar.item>
                 </div>
@@ -90,10 +94,21 @@
 
         {{-- Top Admin Navbar (Desktop & Mobile - Template Style) --}}
         @php
-            $pendingApprovalsCount = \App\Models\Item::query()->where('status', 'pending_approval')->count();
-            $pendingClaimsCount = \App\Models\Claim::query()->where('status', 'pending')->count();
-            $notificationCount = $pendingApprovalsCount + $pendingClaimsCount;
+            $notifSummary = \App\Services\NotificationService::summaryFor(auth()->user());
+            $pendingApprovalsCount = $notifSummary['pending_approvals'];
+            $pendingClaimsCount = $notifSummary['pending_claims'];
+            $unreadAlertsCount = $notifSummary['unread_count'];
+            $notificationCount = $notifSummary['total_count'];
+            $recentUserNotifications = \App\Models\UserNotification::query()
+                ->where('user_id', auth()->id())
+                ->whereNull('read_at')
+                ->latest()
+                ->limit(4)
+                ->get();
+            $showLoginNotificationsModal = session()->pull('show_login_notifications_modal', false) && $notificationCount > 0;
             $userRoleName = auth()->user()->roles->first()?->name ?? 'User';
+            $systemName = \App\Models\SystemSetting::getValue('system_name', config('app.name', 'FindIt'));
+            $footerText = \App\Models\SystemSetting::getValue('footer_text', 'Sri Lanka Lost & Found System');
         @endphp
 
         <flux:header class="no-print sticky top-0 z-30 border-b border-zinc-200/80 bg-white/90 !px-3 backdrop-blur-md">
@@ -121,7 +136,7 @@
             <div class="flex items-center gap-2 sm:gap-3">
                 {{-- System Name & Welcome --}}
                 <div class="mr-1 hidden flex-col text-right md:flex">
-                    <span class="text-xs font-extrabold uppercase text-zinc-800">FindIt</span>
+                    <span class="text-xs font-extrabold uppercase text-zinc-800">{{ $systemName }}</span>
                     <span class="text-[11px] font-bold text-[#047857]">Welcome 👋</span>
                 </div>
 
@@ -140,15 +155,39 @@
                         @endif
                     </button>
 
-                    <flux:menu class="w-64">
-                        <div class="px-3 py-2 text-xs font-semibold text-zinc-500 border-b border-zinc-100">
-                            System Queue ({{ $notificationCount }})
+                    <flux:menu class="w-72">
+                        <div class="flex items-center justify-between border-b border-zinc-100 px-3 py-2 text-xs font-semibold text-zinc-500">
+                            <span>Notifications ({{ $notificationCount }})</span>
+                            <a href="{{ route('notifications.index') }}" wire:navigate class="text-[11px] font-bold text-[#047857] hover:underline">
+                                View All
+                            </a>
                         </div>
-                        <flux:menu.item :href="route('dashboard')" icon="clock" wire:navigate>
-                            {{ $pendingApprovalsCount }} Pending Found Approvals
-                        </flux:menu.item>
-                        <flux:menu.item :href="route('dashboard')" icon="document-check" wire:navigate>
-                            {{ $pendingClaimsCount }} Pending Ownership Claims
+
+                        @if (auth()->user()->isAdmin())
+                            <flux:menu.item :href="route('notifications.index')" icon="clock" wire:navigate>
+                                {{ $pendingApprovalsCount }} Pending Found Approvals
+                            </flux:menu.item>
+                            <flux:menu.item :href="route('notifications.index')" icon="document-check" wire:navigate>
+                                {{ $pendingClaimsCount }} Pending Ownership Claims
+                            </flux:menu.item>
+                        @endif
+
+                        @foreach ($recentUserNotifications as $userNotif)
+                            <flux:menu.item :href="$userNotif->action_url ?: route('notifications.index')" icon="bell-alert" wire:navigate>
+                                <span class="truncate">{{ $userNotif->title }}</span>
+                            </flux:menu.item>
+                        @endforeach
+
+                        @if (! auth()->user()->isAdmin() && $recentUserNotifications->isEmpty())
+                            <div class="px-3 py-2.5 text-center text-xs text-zinc-400">
+                                No unread notifications
+                            </div>
+                        @endif
+
+                        <flux:menu.separator />
+
+                        <flux:menu.item :href="route('notifications.index')" icon="inbox" wire:navigate>
+                            {{ __('Open Notifications Page') }}
                         </flux:menu.item>
                     </flux:menu>
                 </flux:dropdown>
@@ -170,6 +209,7 @@
                         class="flex items-center gap-2 rounded-lg border border-zinc-200/80 bg-white px-2 py-1 text-left shadow-2xs transition hover:border-emerald-200 hover:bg-emerald-50/80"
                     >
                         <flux:avatar
+                            :src="auth()->user()->avatarUrl()"
                             :name="auth()->user()->name"
                             :initials="auth()->user()->initials()"
                             size="sm"
@@ -217,7 +257,7 @@
 
         {{-- Admin Panel Pinned Bottom Footer --}}
         <footer class="admin-footer no-print fixed right-0 bottom-0 left-0 z-30 flex h-7 items-center justify-center border-t border-zinc-200/80 bg-white/90 px-4 text-[11px] text-zinc-500 backdrop-blur-md lg:left-64">
-            <span class="truncate text-center font-medium">&copy; {{ date('Y') }} <strong class="text-zinc-800">FindIt</strong> — Sri Lanka Lost &amp; Found System</span>
+            <span class="truncate text-center font-medium">&copy; {{ date('Y') }} <strong class="text-zinc-800">{{ $systemName }}</strong> — {{ $footerText }}</span>
             <span class="hidden md:inline md:absolute md:right-4 font-medium text-zinc-500">Logged in as <strong class="text-[#047857]">{{ auth()->user()->name }}</strong> ({{ $userRoleName }})</span>
         </footer>
 
@@ -228,5 +268,43 @@
         @endpersist
 
         @fluxScripts
+
+        @if ($showLoginNotificationsModal)
+            <script>
+                document.addEventListener('DOMContentLoaded', () => {
+                    const summaryLines = [];
+                    @if ($pendingApprovalsCount > 0)
+                        summaryLines.push('• <strong>{{ $pendingApprovalsCount }}</strong> Pending Found Item {{ Str::plural('Approval', $pendingApprovalsCount) }}');
+                    @endif
+                    @if ($pendingClaimsCount > 0)
+                        summaryLines.push('• <strong>{{ $pendingClaimsCount }}</strong> Pending Ownership {{ Str::plural('Claim', $pendingClaimsCount) }}');
+                    @endif
+                    @if ($unreadAlertsCount > 0)
+                        summaryLines.push('• <strong>{{ $unreadAlertsCount }}</strong> Unread Personal {{ Str::plural('Alert', $unreadAlertsCount) }}');
+                    @endif
+
+                    Swal.fire({
+                        title: 'Pending Notifications ({{ $notificationCount }})',
+                        html: '<div class="text-left text-sm text-zinc-700 space-y-1.5 mt-2">' + summaryLines.join('<br>') + '</div>',
+                        icon: 'info',
+                        showCancelButton: true,
+                        confirmButtonText: 'View Notifications',
+                        cancelButtonText: 'Dismiss',
+                    }).then((result) => {
+                        fetch('{{ route('notifications.dismiss-login-modal') }}', {
+                            method: 'POST',
+                            headers: {
+                                'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                                'Accept': 'application/json',
+                            },
+                        }).catch(() => {});
+
+                        if (result.isConfirmed) {
+                            window.Livewire ? Livewire.navigate('{{ route('notifications.index') }}') : (window.location.href = '{{ route('notifications.index') }}');
+                        }
+                    });
+                });
+            </script>
+        @endif
     </body>
 </html>

@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\Claim;
+use App\Services\NotificationService;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
@@ -69,6 +70,10 @@ new #[Layout('layouts.app')] #[Title('Edit Claim')] class extends Component
 
         if ($isReviewer && $validated['status'] === 'approved' && $this->claim->item) {
             $this->claim->item->update(['status' => 'recovered']);
+        }
+
+        if ($isReviewer && in_array($validated['status'], ['approved', 'rejected'], true)) {
+            NotificationService::notifyClaimStatus($this->claim->fresh('item'));
         }
 
         $this->dispatch('swal:success', [

@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\Claim;
+use App\Services\NotificationService;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
@@ -73,6 +74,8 @@ new #[Layout('layouts.app')] #[Title('Ownership Claims')] class extends Componen
             $claim->item->update(['status' => 'recovered']);
         }
 
+        NotificationService::notifyClaimStatus($claim);
+
         $this->reset(['reviewingClaimId', 'adminNotes']);
 
         $this->dispatch('swal:success', [
@@ -93,6 +96,8 @@ new #[Layout('layouts.app')] #[Title('Ownership Claims')] class extends Componen
             'reviewed_by' => auth()->id(),
             'reviewed_at' => now(),
         ]);
+
+        NotificationService::notifyClaimStatus($claim);
 
         $this->reset(['reviewingClaimId', 'adminNotes']);
 

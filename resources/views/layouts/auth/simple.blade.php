@@ -87,11 +87,16 @@
 
                     <div class="relative z-10 w-full overflow-hidden rounded-2xl border border-slate-200/80 bg-white/95 px-7 pt-5 pb-6 shadow-2xl shadow-emerald-950/10 backdrop-blur-xl sm:px-9">
                         {{-- Centered Logo --}}
+                        @php
+                            $authSystemName = \App\Models\SystemSetting::getValue('system_name', config('app.name', 'FindIt'));
+                            $authWideLogo = \App\Models\SystemSetting::getValue('logo_wide_path', 'images/logo-wide.png');
+                            $authFooterText = \App\Models\SystemSetting::getValue('footer_text', 'Sri Lanka Lost & Found System');
+                        @endphp
                         <div class="mt-2 mb-2 flex justify-center">
                             <a href="{{ route('home') }}" wire:navigate>
                                 <img
-                                    src="{{ asset('images/logo-wide.png') }}"
-                                    alt="{{ config('app.name', 'FindIt') }}"
+                                    src="{{ asset($authWideLogo) }}"
+                                    alt="{{ $authSystemName }}"
                                     class="h-14 w-auto max-w-[210px] object-contain"
                                 />
                             </a>
@@ -103,7 +108,7 @@
 
                 {{-- Footer below card --}}
                 <div class="mt-6 text-center text-xs text-slate-500">
-                    <span>&copy; {{ date('Y') }} FindIt — Sri Lanka Lost &amp; Found System. All Rights Reserved.</span>
+                    <span>&copy; {{ date('Y') }} {{ $authSystemName }} — {{ $authFooterText }}. All Rights Reserved.</span>
                 </div>
             </div>
         </div>

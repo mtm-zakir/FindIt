@@ -3,6 +3,7 @@
 use App\Models\Claim;
 use App\Models\Item;
 use App\Services\ItemMatchingService;
+use App\Services\NotificationService;
 use Illuminate\Support\Str;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
@@ -26,6 +27,9 @@ new #[Layout('layouts.app')] #[Title('Item Details')] class extends Component
         $this->item->update(['status' => 'published', 'approved_at' => now()]);
         $this->item->refresh();
 
+        NotificationService::notifyItemStatus($this->item, 'published');
+        NotificationService::notifyMatchesForItem($this->item, app(ItemMatchingService::class));
+
         $this->dispatch('swal:success', [
             'title' => 'Approved!',
             'text' => 'Found-item report is now published.',
@@ -38,6 +42,8 @@ new #[Layout('layouts.app')] #[Title('Item Details')] class extends Component
         $this->authorize('Items-Approve');
         $this->item->update(['status' => 'rejected']);
         $this->item->refresh();
+
+        NotificationService::notifyItemStatus($this->item, 'rejected');
 
         $this->dispatch('swal:success', [
             'title' => 'Rejected',

@@ -2,6 +2,8 @@
 
 use App\Models\Category;
 use App\Models\Item;
+use App\Services\ItemMatchingService;
+use App\Services\NotificationService;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
@@ -107,6 +109,9 @@ new #[Layout('layouts.app')] #[Title('Lost & Found Items')] class extends Compon
             'status' => 'published',
             'approved_at' => now(),
         ]);
+
+        NotificationService::notifyItemStatus($item, 'published');
+        NotificationService::notifyMatchesForItem($item, app(ItemMatchingService::class));
 
         $this->dispatch('swal:success', [
             'title' => 'Approved!',

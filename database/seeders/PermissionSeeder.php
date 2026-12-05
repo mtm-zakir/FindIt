@@ -53,7 +53,7 @@ class PermissionSeeder extends Seeder
             'Settings' => [
                 'Settings-Profile',
                 'Settings-Security',
-                'Settings-Appearance',
+                'Settings-Company',
             ],
         ];
 

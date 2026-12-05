@@ -4,6 +4,8 @@ use App\Models\Category;
 use App\Models\Claim;
 use App\Models\Item;
 use App\Models\User;
+use App\Services\ItemMatchingService;
+use App\Services\NotificationService;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
 use Livewire\Component;
@@ -24,6 +26,9 @@ new #[Layout('layouts.app')] #[Title('Dashboard')] class extends Component
             'status' => 'published',
             'approved_at' => now(),
         ]);
+
+        NotificationService::notifyItemStatus($item, 'published');
+        NotificationService::notifyMatchesForItem($item, app(ItemMatchingService::class));
 
         $this->dispatch('swal:success', [
             'title' => 'Approved!',
@@ -64,6 +69,34 @@ new #[Layout('layouts.app')] #[Title('Dashboard')] class extends Component
             ->limit(5)
             ->get();
 
+        $topCategories = Category::query()
+            ->withCount('items')
+            ->orderByDesc('items_count')
+            ->limit(5)
+            ->get();
+
+        $approvedClaims = Claim::query()->where('status', 'approved')->count();
+        $rejectedClaims = Claim::query()->where('status', 'rejected')->count();
+
+        $trendLabels = [];
+        $trendLost = [];
+        $trendFound = [];
+        for ($i = 6; $i >= 0; $i--) {
+            $day = now()->subDays($i);
+            $dateStr = $day->toDateString();
+            $trendLabels[] = $day->format('M d');
+            $trendLost[] = Item::query()->where('type', 'lost')->whereDate('created_at', $dateStr)->count();
+            $trendFound[] = Item::query()->where('type', 'found')->whereDate('created_at', $dateStr)->count();
+        }
+
+        $statusBreakdown = [
+            Item::query()->where('status', 'published')->count(),
+            $pendingApprovals,
+            Item::query()->where('status', 'claim_pending')->count(),
+            $recoveredCount,
+            Item::query()->whereIn('status', ['closed', 'rejected'])->count(),
+        ];
+
         return [
             'metrics' => [
                 'total_items' => $totalItems,
@@ -71,6 +104,8 @@ new #[Layout('layouts.app')] #[Title('Dashboard')] class extends Component
                 'found_count' => $foundCount,
                 'pending_approvals' => $pendingApprovals,
                 'pending_claims' => $pendingClaims,
+                'approved_claims' => $approvedClaims,
+                'rejected_claims' => $rejectedClaims,
                 'recovered_count' => $recoveredCount,
                 'recovery_rate' => $recoveryRate,
                 'lost_rate' => $lostRate,
@@ -80,6 +115,13 @@ new #[Layout('layouts.app')] #[Title('Dashboard')] class extends Component
                 'total_roles' => Role::query()->count(),
                 'total_categories' => Category::query()->count(),
             ],
+            'chartData' => [
+                'trendLabels' => $trendLabels,
+                'trendLost' => $trendLost,
+                'trendFound' => $trendFound,
+                'statusBreakdown' => $statusBreakdown,
+            ],
+            'topCategories' => $topCategories,
             'recentItems' => $recentItems,
             'recentClaims' => $recentClaims,
         ];
@@ -87,72 +129,28 @@ new #[Layout('layouts.app')] #[Title('Dashboard')] class extends Component
 };
 ?>
 
-<div class="flex flex-1 flex-col gap-4 p-3">
-    {{-- Top Welcome Banner & Quick Action Header (Template Style) --}}
-    <div class="relative overflow-hidden rounded-2xl border border-zinc-200/80 bg-gradient-to-br from-white via-white to-teal-500/5 p-6 shadow-xs dark:border-zinc-700/80 dark:from-zinc-900 dark:via-zinc-900 dark:to-teal-500/10 sm:p-8">
-        <div class="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+<div class="flex flex-1 flex-col gap-4 p-3 pb-10">
+    {{-- Top Welcome Banner (Overview & Pulse Only) --}}
+    <div class="relative overflow-hidden rounded-2xl border border-zinc-200/80 bg-gradient-to-br from-white via-white to-teal-500/5 p-6 shadow-xs sm:p-7">
+        <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div class="space-y-1.5">
-                <div class="inline-flex items-center gap-2 rounded-full border border-teal-500/20 bg-teal-500/10 px-3 py-1 text-xs font-semibold text-teal-700 dark:text-teal-300">
+                <div class="inline-flex items-center gap-2 rounded-full border border-teal-500/20 bg-teal-500/10 px-3 py-1 text-xs font-semibold text-teal-700">
                     <flux:icon.sparkles class="size-3.5" />
                     <span>FindIt Workspace Pulse</span>
                 </div>
-                <h1 class="text-2xl font-bold tracking-tight text-zinc-900 dark:text-white sm:text-3xl">
+                <h1 class="text-2xl font-bold tracking-tight text-zinc-900 sm:text-3xl">
                     Welcome back, {{ auth()->user()->name }}
                 </h1>
-                <p class="text-sm text-zinc-500 dark:text-zinc-400">
-                    Here's a live overview of lost &amp; found reports, pending approvals, claims, and system access.
+                <p class="text-sm text-zinc-500">
+                    Live analytics overview of lost &amp; found reports, category distribution, pending approvals, and ownership claims.
                 </p>
             </div>
 
             <div class="flex flex-wrap items-center gap-2.5">
-                <div class="inline-flex items-center gap-2 rounded-lg border border-zinc-200 bg-white/80 px-3 py-1.5 text-xs font-medium text-zinc-600 shadow-2xs dark:border-zinc-700 dark:bg-zinc-800/80 dark:text-zinc-300">
-                    <flux:icon.calendar class="size-3.5 text-teal-600 dark:text-teal-400" />
+                <div class="inline-flex items-center gap-2 rounded-lg border border-zinc-200 bg-white/80 px-3 py-1.5 text-xs font-medium text-zinc-600 shadow-2xs">
+                    <flux:icon.calendar class="size-3.5 text-[#047857]" />
                     <span>{{ now()->format('l, M d, Y') }}</span>
                 </div>
-
-                @can('Items-Report-Lost')
-                    <a
-                        href="{{ route('items.report-lost') }}"
-                        wire:navigate
-                        class="btn-gradient-danger inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold"
-                    >
-                        <flux:icon.magnifying-glass class="size-3.5" />
-                        <span>Report Lost</span>
-                    </a>
-                @endcan
-
-                @can('Items-Report-Found')
-                    <a
-                        href="{{ route('items.report-found') }}"
-                        wire:navigate
-                        class="global-button inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold"
-                    >
-                        <flux:icon.plus class="size-3.5" />
-                        <span>Report Found</span>
-                    </a>
-                @endcan
-
-                @can('Users-Create')
-                    <a
-                        href="{{ route('users.create') }}"
-                        wire:navigate
-                        class="inline-flex items-center gap-1.5 rounded-md border border-zinc-300 bg-white px-3.5 py-1.5 text-xs font-semibold text-zinc-800 shadow-2xs transition hover:bg-zinc-50"
-                    >
-                        <flux:icon.user-plus class="size-3.5 text-zinc-600" />
-                        <span>New User</span>
-                    </a>
-                @endcan
-
-                @can('Roles-Create')
-                    <a
-                        href="{{ route('roles.create') }}"
-                        wire:navigate
-                        class="inline-flex items-center gap-1.5 rounded-md border border-zinc-300 bg-white px-3.5 py-1.5 text-xs font-semibold text-zinc-800 shadow-2xs transition hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100 dark:hover:bg-zinc-700"
-                    >
-                        <flux:icon.shield-check class="size-3.5 text-zinc-500 dark:text-zinc-400" />
-                        <span>New Role</span>
-                    </a>
-                @endcan
             </div>
         </div>
     </div>
@@ -285,6 +283,155 @@ new #[Layout('layouts.app')] #[Title('Dashboard')] class extends Component
         </div>
     @endif
 
+    {{-- Interactive Analytics Charts Row --}}
+    <div
+        class="grid grid-cols-1 gap-4 lg:grid-cols-12"
+        wire:ignore
+        x-data="{
+            chartData: @js($chartData),
+            initCharts() {
+                const renderAll = () => {
+                    if (typeof Chart === 'undefined') return;
+
+                    const systemFont = getComputedStyle(document.body).fontFamily || 'Timeless Sans, sans-serif';
+                    Chart.defaults.font.family = systemFont;
+                    Chart.defaults.color = '#3f3f46';
+
+                    const trendCanvas = document.getElementById('findit-trend-chart');
+                    if (trendCanvas) {
+                        const existingTrend = Chart.getChart(trendCanvas);
+                        if (existingTrend) existingTrend.destroy();
+
+                        new Chart(trendCanvas, {
+                            type: 'line',
+                            data: {
+                                labels: this.chartData.trendLabels,
+                                datasets: [
+                                    {
+                                        label: 'Lost Reports',
+                                        data: this.chartData.trendLost,
+                                        borderColor: '#e11d48',
+                                        backgroundColor: 'rgba(225, 29, 72, 0.12)',
+                                        borderWidth: 2.5,
+                                        tension: 0.35,
+                                        fill: true,
+                                        pointRadius: 3.5,
+                                        pointBackgroundColor: '#e11d48',
+                                    },
+                                    {
+                                        label: 'Found Reports',
+                                        data: this.chartData.trendFound,
+                                        borderColor: '#047857',
+                                        backgroundColor: 'rgba(4, 120, 87, 0.14)',
+                                        borderWidth: 2.5,
+                                        tension: 0.35,
+                                        fill: true,
+                                        pointRadius: 3.5,
+                                        pointBackgroundColor: '#047857',
+                                    }
+                                ]
+                            },
+                            options: {
+                                responsive: true,
+                                maintainAspectRatio: false,
+                                plugins: {
+                                    legend: {
+                                        position: 'top',
+                                        align: 'end',
+                                        labels: { color: '#3f3f46', boxWidth: 10, usePointStyle: true, font: { family: systemFont, size: 11, weight: '600' } }
+                                    }
+                                },
+                                scales: {
+                                    y: {
+                                        beginAtZero: true,
+                                        ticks: { color: '#52525b', precision: 0, font: { family: systemFont, size: 11 } },
+                                        grid: { color: 'rgba(0,0,0,0.05)' }
+                                    },
+                                    x: {
+                                        ticks: { color: '#52525b', font: { family: systemFont, size: 11 } },
+                                        grid: { display: false }
+                                    }
+                                }
+                            }
+                        });
+                    }
+
+                    const statusCanvas = document.getElementById('findit-status-chart');
+                    if (statusCanvas) {
+                        const existingStatus = Chart.getChart(statusCanvas);
+                        if (existingStatus) existingStatus.destroy();
+
+                        new Chart(statusCanvas, {
+                            type: 'doughnut',
+                            data: {
+                                labels: ['Published', 'Pending Approval', 'Claim Pending', 'Recovered', 'Closed / Rejected'],
+                                datasets: [{
+                                    data: this.chartData.statusBreakdown,
+                                    backgroundColor: ['#0d9488', '#f59e0b', '#3b82f6', '#047857', '#94a3b8'],
+                                    borderWidth: 2,
+                                    borderColor: '#ffffff',
+                                    hoverOffset: 4,
+                                }]
+                            },
+                            options: {
+                                responsive: true,
+                                maintainAspectRatio: false,
+                                cutout: '66%',
+                                plugins: {
+                                    legend: {
+                                        position: 'bottom',
+                                        labels: { color: '#3f3f46', boxWidth: 10, padding: 12, usePointStyle: true, font: { family: systemFont, size: 11, weight: '600' } }
+                                    }
+                                }
+                            }
+                        });
+                    }
+                };
+
+                if (typeof Chart !== 'undefined') {
+                    renderAll();
+                } else {
+                    const existingScript = document.getElementById('findit-chartjs-cdn');
+                    if (existingScript) {
+                        existingScript.addEventListener('load', renderAll, { once: true });
+                    } else {
+                        const s = document.createElement('script');
+                        s.id = 'findit-chartjs-cdn';
+                        s.src = 'https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js';
+                        s.onload = renderAll;
+                        document.head.appendChild(s);
+                    }
+                }
+            }
+        }"
+        x-init="initCharts()"
+    >
+        <div class="rounded-xl border border-zinc-200/80 bg-white p-5 shadow-xs lg:col-span-8">
+            <div class="mb-3 flex items-center justify-between">
+                <div>
+                    <h2 class="text-base font-semibold tracking-tight text-zinc-900">Lost vs Found Activity (Last 7 Days)</h2>
+                    <p class="text-xs text-zinc-500">Daily submission trend across Sri Lanka.</p>
+                </div>
+                <span class="rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-[#047857]">Live 7d</span>
+            </div>
+            <div class="h-56 w-full">
+                <canvas id="findit-trend-chart"></canvas>
+            </div>
+        </div>
+
+        <div class="rounded-xl border border-zinc-200/80 bg-white p-5 shadow-xs lg:col-span-4">
+            <div class="mb-3 flex items-center justify-between">
+                <div>
+                    <h2 class="text-base font-semibold tracking-tight text-zinc-900">Item Status Breakdown</h2>
+                    <p class="text-xs text-zinc-500">Current lifecycle stage of all reports.</p>
+                </div>
+            </div>
+            <div class="h-56 w-full">
+                <canvas id="findit-status-chart"></canvas>
+            </div>
+        </div>
+    </div>
+
     {{-- Main 2-Column Content Grid --}}
     <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
         {{-- Left Column: Recent Lost & Found Reports --}}
@@ -300,7 +447,7 @@ new #[Layout('layouts.app')] #[Title('Dashboard')] class extends Component
                         <button
                             type="button"
                             wire:click="$set('itemFilter', '{{ $key }}')"
-                            class="rounded-md px-2.5 py-1 text-xs font-semibold transition {{ $itemFilter === $key ? 'bg-[#020F22] text-white dark:bg-teal-500 dark:text-zinc-950' : 'bg-zinc-100 text-zinc-600 hover:bg-zinc-200 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700' }}"
+                            class="rounded-md px-2.5 py-1 text-xs font-semibold transition {{ $itemFilter === $key ? 'bg-[#047857] text-white' : 'bg-zinc-100 text-zinc-600 hover:bg-emerald-50 hover:text-[#047857]' }}"
                         >
                             {{ $label }}
                         </button>
@@ -358,18 +505,52 @@ new #[Layout('layouts.app')] #[Title('Dashboard')] class extends Component
             </div>
         </div>
 
-        {{-- Right Column: Recent Claims --}}
-        <div class="rounded-xl border border-zinc-200/80 bg-white p-5 shadow-xs dark:border-zinc-700/80 dark:bg-zinc-900 lg:col-span-5 xl:col-span-4 space-y-4">
-            <div>
-                <h2 class="text-lg font-semibold tracking-tight text-zinc-900 dark:text-white">Recent Ownership Claims</h2>
-                <p class="text-xs text-zinc-500 dark:text-zinc-400">Claim references and verification status.</p>
+        {{-- Right Column: Category Breakdown & Recent Claims --}}
+        <div class="space-y-4 lg:col-span-5 xl:col-span-4">
+            {{-- Top Categories Breakdown --}}
+            <div class="rounded-xl border border-zinc-200/80 bg-white p-5 shadow-xs space-y-3">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h2 class="text-base font-semibold tracking-tight text-zinc-900">Top Item Categories</h2>
+                        <p class="text-xs text-zinc-500">Distribution across reported items.</p>
+                    </div>
+                    <flux:icon.tag class="size-4 text-[#047857]" />
+                </div>
+
+                <div class="space-y-2.5">
+                    @php $maxCatItems = max(1, (int) ($topCategories->max('items_count') ?? 1)); @endphp
+                    @forelse ($topCategories as $cat)
+                        <div wire:key="dash-cat-{{ $cat->id }}" class="space-y-1">
+                            <div class="flex items-center justify-between text-xs">
+                                <span class="font-medium text-zinc-700">{{ $cat->name }}</span>
+                                <span class="font-semibold text-zinc-900">{{ $cat->items_count }}</span>
+                            </div>
+                            <div class="h-1.5 w-full overflow-hidden rounded-full bg-zinc-100">
+                                <div class="h-full rounded-full bg-gradient-to-r from-[#047857] to-[#0d9488]" style="width: {{ (int) round(($cat->items_count / $maxCatItems) * 100) }}%"></div>
+                            </div>
+                        </div>
+                    @empty
+                        <p class="py-2 text-xs text-zinc-400">No categories recorded yet.</p>
+                    @endforelse
+                </div>
             </div>
 
-            <div class="space-y-3">
-                @forelse ($recentClaims as $claim)
-                    <div wire:key="dash-claim-{{ $claim->id }}" class="rounded-lg border border-zinc-200/70 bg-zinc-50/70 p-3 dark:border-zinc-800 dark:bg-zinc-950/60">
-                        <div class="flex items-center justify-between gap-2">
-                            <span class="font-mono text-xs font-bold text-[#020F22] dark:text-teal-400">{{ $claim->claim_reference }}</span>
+            {{-- Recent Ownership Claims --}}
+            <div class="rounded-xl border border-zinc-200/80 bg-white p-5 shadow-xs space-y-4">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h2 class="text-base font-semibold tracking-tight text-zinc-900">Recent Ownership Claims</h2>
+                        <p class="text-xs text-zinc-500">
+                            {{ $metrics['pending_claims'] }} pending &bull; {{ $metrics['approved_claims'] }} approved &bull; {{ $metrics['rejected_claims'] }} rejected
+                        </p>
+                    </div>
+                </div>
+
+                <div class="space-y-3">
+                    @forelse ($recentClaims as $claim)
+                        <div wire:key="dash-claim-{{ $claim->id }}" class="rounded-lg border border-zinc-200/70 bg-zinc-50/70 p-3">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="text-xs font-bold text-[#047857]">{{ $claim->claim_reference }}</span>
                             <span class="rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase {{ $claim->status === 'approved' ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400' : ($claim->status === 'rejected' ? 'bg-rose-500/15 text-rose-600 dark:text-rose-400' : 'bg-amber-500/15 text-amber-600 dark:text-amber-400') }}">
                                 {{ $claim->status }}
                             </span>
@@ -378,8 +559,9 @@ new #[Layout('layouts.app')] #[Title('Dashboard')] class extends Component
                         <p class="mt-0.5 text-[11px] text-zinc-500 dark:text-zinc-400">Claimant: {{ $claim->user?->name ?? 'User' }}</p>
                     </div>
                 @empty
-                    <p class="py-8 text-center text-xs text-zinc-500 dark:text-zinc-400">No claims submitted yet.</p>
+                    <p class="py-8 text-center text-xs text-zinc-500">No claims submitted yet.</p>
                 @endforelse
+                </div>
             </div>
         </div>
     </div>

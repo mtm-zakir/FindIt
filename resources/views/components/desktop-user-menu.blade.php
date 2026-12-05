@@ -1,5 +1,6 @@
 <flux:dropdown position="bottom" align="start">
     <flux:sidebar.profile
+        :avatar="auth()->user()->avatarUrl()"
         :name="auth()->user()->name"
         :initials="auth()->user()->initials()"
         icon:trailing="chevrons-up-down"

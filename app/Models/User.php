@@ -31,7 +31,7 @@ use Spatie\Permission\Traits\HasRoles;
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
-#[Fillable(['name', 'email', 'phone', 'is_active', 'password', 'email_verified_at'])]
+#[Fillable(['name', 'email', 'phone', 'avatar', 'is_active', 'password', 'email_verified_at'])]
 #[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token'])]
 class User extends Authenticatable implements PasskeyUser
 {
@@ -66,6 +66,15 @@ class User extends Authenticatable implements PasskeyUser
     public function claims(): HasMany
     {
         return $this->hasMany(Claim::class);
+    }
+
+    public function avatarUrl(): ?string
+    {
+        if (! $this->avatar) {
+            return null;
+        }
+
+        return asset($this->avatar);
     }
 
     /**

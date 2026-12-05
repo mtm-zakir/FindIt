@@ -7,6 +7,12 @@ Route::livewire('/', 'pages::home')->name('home');
 
 Route::middleware(['auth', 'verified'])->group(function (): void {
     Route::livewire('dashboard', 'pages::dashboard')->name('dashboard');
+    Route::livewire('notifications', 'pages::notifications.index')->name('notifications.index');
+    Route::post('notifications/dismiss-login-modal', function () {
+        session()->forget('show_login_notifications_modal');
+
+        return response()->noContent();
+    })->name('notifications.dismiss-login-modal');
 
     Route::livewire('items', 'pages::items.index')->name('items.index');
     Route::livewire('items/report-lost', 'pages::items.report-lost')->name('items.report-lost');

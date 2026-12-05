@@ -101,8 +101,8 @@ new #[Layout('layouts.public')] #[Title('FindIt — Public Lost and Found Manage
         <div class="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
             <a href="{{ route('home') }}" class="flex items-center" wire:navigate>
                 <img
-                    src="{{ asset('images/logo-wide.png') }}"
-                    alt="FindIt - Sri Lanka Lost & Found System"
+                    src="{{ asset(\App\Models\SystemSetting::getValue('logo_wide_path', 'images/logo-wide.png')) }}"
+                    alt="{{ \App\Models\SystemSetting::getValue('system_name', 'FindIt') }}"
                     class="h-11 w-auto object-contain"
                 />
             </a>
@@ -530,7 +530,7 @@ new #[Layout('layouts.public')] #[Title('FindIt — Public Lost and Found Manage
     <footer class="sticky bottom-0 z-40 border-t border-slate-200/70 bg-white/80 py-1.5 backdrop-blur-xl shadow-[0_-2px_10px_rgba(0,0,0,0.04)]">
         <div class="mx-auto flex max-w-7xl items-center justify-center px-4 text-[11px] text-slate-600 sm:px-6 lg:px-8">
             <span class="font-medium text-center">
-                &copy; {{ date('Y') }} <strong class="text-slate-800">FindIt</strong> — Public Lost and Found Management System for Sri Lanka.
+                &copy; {{ date('Y') }} <strong class="text-slate-800">{{ \App\Models\SystemSetting::getValue('system_name', 'FindIt') }}</strong> — {{ \App\Models\SystemSetting::getValue('footer_text', 'Public Lost and Found Management System for Sri Lanka.') }}
             </span>
         </div>
     </footer>

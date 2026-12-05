@@ -1,13 +1,17 @@
+@php
+    $appSystemName = \App\Models\SystemSetting::getValue('system_name', config('app.name', 'FindIt'));
+    $appFaviconPath = \App\Models\SystemSetting::getValue('favicon_path', 'favicon.png');
+@endphp
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
 <title>
-    {{ filled($title ?? null) ? $title.' - '.config('app.name', 'Laravel') : config('app.name', 'Laravel') }}
+    {{ filled($title ?? null) ? $title.' - '.$appSystemName : $appSystemName }}
 </title>
 
-<link rel="icon" href="/favicon.ico" sizes="any">
-<link rel="icon" href="/favicon.png" type="image/png">
-<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="icon" href="{{ asset($appFaviconPath) }}" sizes="any">
+<link rel="shortcut icon" href="{{ asset($appFaviconPath) }}">
+<link rel="apple-touch-icon" href="{{ asset($appFaviconPath) }}">
 
 @fonts
 
@@ -51,6 +55,19 @@
                 confirmButtonText: 'OK',
             });
         });
+
+        @if (session('swal_success'))
+            const flashPayload = @json(session('swal_success'));
+            Swal.fire({
+                title: flashPayload?.title ?? 'Success!',
+                text: flashPayload?.text ?? '',
+                icon: 'success',
+                confirmButtonText: 'OK',
+                timer: Math.max(flashPayload?.timer ?? 3200, 3200),
+                timerProgressBar: true,
+                showConfirmButton: flashPayload?.timer ? false : true,
+            });
+        @endif
     });
 
     window.confirmDeleteAction = function (componentId, method, id, title = 'Are you sure?', text = "You won't be able to revert this!") {

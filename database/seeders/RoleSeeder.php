@@ -22,13 +22,13 @@ class RoleSeeder extends Seeder
                 'Categories-Page', 'Categories-Manage',
                 'Users-Page', 'Users-Create', 'Users-Edit', 'Users-View', 'Users-Delete',
                 'Roles-Page', 'Roles-Create', 'Roles-Edit', 'Roles-View', 'Roles-Delete',
-                'Settings-Profile', 'Settings-Security', 'Settings-Appearance',
+                'Settings-Profile', 'Settings-Security', 'Settings-Company',
             ],
             'User' => [
                 'Dashboard-Page',
                 'Items-Page', 'Items-Report-Lost', 'Items-Report-Found', 'Items-Edit', 'Items-View',
                 'Claims-Page', 'Claims-Create', 'Claims-Edit',
-                'Settings-Profile', 'Settings-Security', 'Settings-Appearance',
+                'Settings-Profile', 'Settings-Security',
             ],
         ];
 
