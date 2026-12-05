@@ -135,7 +135,7 @@ new #[Layout('layouts.app')] #[Title('Edit Role')] class extends Component
             <div class="p-6">
                 <flux:field>
                     <flux:label>Role Name <span class="text-rose-500">*</span></flux:label>
-                    <flux:input wire:model="name" :readonly="$role->name === 'Super Admin'" required />
+                    <flux:input wire:model="name" placeholder="Enter Role Name" :readonly="$role->name === 'Super Admin'" required />
                     <flux:error name="name" />
                 </flux:field>
             </div>

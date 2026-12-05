@@ -23,7 +23,7 @@
                     </flux:sidebar.item>
                 </div>
 
-                @if(auth()->user()->can('Items-Page') || auth()->user()->can('Claims-Page') || auth()->user()->can('Categories-Page'))
+                @if(auth()->user()->can('Items-Page') || auth()->user()->can('Items-Report-Lost') || auth()->user()->can('Items-Report-Found') || auth()->user()->can('Claims-Page') || auth()->user()->can('Categories-Page'))
                     <div class="flex flex-col gap-0.5">
                         <div class="px-3 py-1.5 text-xs font-semibold uppercase tracking-wider text-zinc-400 leading-none truncate in-data-flux-sidebar-collapsed-desktop:hidden">{{ __('Lost & Found') }}</div>
                         @can('Items-Page')
@@ -32,9 +32,15 @@
                             </flux:sidebar.item>
                         @endcan
 
-                        @can('Items-Create')
-                            <flux:sidebar.item icon="plus-circle" :href="route('items.create')" :current="request()->routeIs('items.create')" wire:navigate>
-                                {{ __('Report Item') }}
+                        @can('Items-Report-Lost')
+                            <flux:sidebar.item icon="magnifying-glass" :href="route('items.report-lost')" :current="request()->routeIs('items.report-lost')" wire:navigate>
+                                {{ __('Report Lost') }}
+                            </flux:sidebar.item>
+                        @endcan
+
+                        @can('Items-Report-Found')
+                            <flux:sidebar.item icon="plus-circle" :href="route('items.report-found')" :current="request()->routeIs('items.report-found')" wire:navigate>
+                                {{ __('Report Found') }}
                             </flux:sidebar.item>
                         @endcan
 
@@ -183,13 +189,6 @@
                     </button>
 
                     <flux:menu>
-                        <div class="px-2 py-1.5 text-xs">
-                            <p class="font-bold text-zinc-900">{{ auth()->user()->name }}</p>
-                            <p class="text-zinc-500">{{ auth()->user()->email }}</p>
-                        </div>
-
-                        <flux:menu.separator />
-
                         <flux:menu.item :href="route('profile.edit')" icon="cog-6-tooth" wire:navigate>
                             {{ __('Settings') }}
                         </flux:menu.item>

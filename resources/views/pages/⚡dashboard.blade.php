@@ -110,14 +110,25 @@ new #[Layout('layouts.app')] #[Title('Dashboard')] class extends Component
                     <span>{{ now()->format('l, M d, Y') }}</span>
                 </div>
 
-                @can('Items-Create')
+                @can('Items-Report-Lost')
                     <a
-                        href="{{ route('items.create') }}"
+                        href="{{ route('items.report-lost') }}"
+                        wire:navigate
+                        class="btn-gradient-danger inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold"
+                    >
+                        <flux:icon.magnifying-glass class="size-3.5" />
+                        <span>Report Lost</span>
+                    </a>
+                @endcan
+
+                @can('Items-Report-Found')
+                    <a
+                        href="{{ route('items.report-found') }}"
                         wire:navigate
                         class="global-button inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold"
                     >
                         <flux:icon.plus class="size-3.5" />
-                        <span>Report Item</span>
+                        <span>Report Found</span>
                     </a>
                 @endcan
 

@@ -119,13 +119,13 @@ new #[Layout('layouts.app')] #[Title('Edit User')] class extends Component
                 <div class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
                     <flux:field>
                         <flux:label>Full Name <span class="text-rose-500">*</span></flux:label>
-                        <flux:input wire:model="name" required />
+                        <flux:input wire:model="name" placeholder="Enter Full Name" required />
                         <flux:error name="name" />
                     </flux:field>
 
                     <flux:field>
                         <flux:label>Email Address <span class="text-rose-500">*</span></flux:label>
-                        <flux:input type="email" wire:model="email" required />
+                        <flux:input type="email" wire:model="email" placeholder="Enter Email Address" required />
                         <flux:error name="email" />
                     </flux:field>
 
@@ -133,7 +133,7 @@ new #[Layout('layouts.app')] #[Title('Edit User')] class extends Component
                         <flux:label>Mobile Number</flux:label>
                         <flux:input
                             wire:model="phone"
-                            placeholder="0771234567"
+                            placeholder="Enter Mobile Number"
                             maxlength="10"
                             inputmode="numeric"
                             x-on:input="$el.value = $el.value.replace(/\D/g, '').slice(0, 10)"

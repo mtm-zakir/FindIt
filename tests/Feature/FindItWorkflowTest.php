@@ -25,33 +25,55 @@ test('found item requires photograph and enters pending approval while lost item
     $category = Category::query()->firstOrFail();
     $this->actingAs($user);
 
-    // Found without photo fails validation (T-05)
-    Livewire::test('pages::items.create')
-        ->set('type', 'found')
-        ->set('title', 'Found Silver Watch')
-        ->set('category_id', (string) $category->id)
-        ->set('description', 'Found near Kandy clock tower.')
-        ->set('date_occurred', now()->toDateString())
-        ->set('location', 'Kandy')
-        ->call('save')
-        ->assertHasErrors(['photo']);
+    $this->get(route('items.report-lost'))->assertOk()->assertSee('Report Lost Item');
+    $this->get(route('items.report-found'))->assertOk()->assertSee('Report Found Item');
 
-    // Found with photo succeeds and enters pending_approval
-    $photo = UploadedFile::fake()->image('watch.jpg');
-    Livewire::test('pages::items.create')
-        ->set('type', 'found')
+    // Found without photo fails validation (T-05)
+    Livewire::test('pages::items.report-found')
         ->set('title', 'Found Silver Watch')
         ->set('category_id', (string) $category->id)
         ->set('description', 'Found near Kandy clock tower.')
         ->set('date_occurred', now()->toDateString())
         ->set('location', 'Kandy')
-        ->set('photo', $photo)
         ->call('save')
-        ->assertHasNoErrors();
+        ->assertHasErrors(['photos']);
+
+    // Found with multiple photos succeeds and enters pending_approval
+    $photo1 = UploadedFile::fake()->image('watch1.jpg');
+    $photo2 = UploadedFile::fake()->image('watch2.jpg');
+    Livewire::test('pages::items.report-found')
+        ->set('title', 'Found Silver Watch')
+        ->set('category_id', (string) $category->id)
+        ->set('description', 'Found near Kandy clock tower.')
+        ->set('date_occurred', now()->toDateString())
+        ->set('location', 'Kandy')
+        ->set('photos', [$photo1, $photo2])
+        ->call('save')
+        ->assertHasNoErrors()
+        ->assertDispatched('swal:success');
 
     $foundItem = Item::query()->where('title', 'Found Silver Watch')->firstOrFail();
     expect($foundItem->status)->toBe('pending_approval')
-        ->and($foundItem->image_path)->not->toBeNull();
+        ->and($foundItem->type)->toBe('found')
+        ->and($foundItem->image_path)->not->toBeNull()
+        ->and($foundItem->gallery_images)->toHaveCount(2);
+
+    $this->get(route('items.image', ['item' => $foundItem, 'index' => 1]))->assertOk();
+
+    // Lost item publishes immediately without requiring photo
+    Livewire::test('pages::items.report-lost')
+        ->set('title', 'Lost Blue Backpack')
+        ->set('category_id', (string) $category->id)
+        ->set('description', 'Lost near Colombo Fort station.')
+        ->set('date_occurred', now()->toDateString())
+        ->set('location', 'Colombo')
+        ->call('save')
+        ->assertHasNoErrors()
+        ->assertDispatched('swal:success');
+
+    $lostItem = Item::query()->where('title', 'Lost Blue Backpack')->firstOrFail();
+    expect($lostItem->status)->toBe('published')
+        ->and($lostItem->type)->toBe('lost');
 
     // Authenticated user can view protected image
     $this->get(route('items.image', $foundItem))->assertOk();

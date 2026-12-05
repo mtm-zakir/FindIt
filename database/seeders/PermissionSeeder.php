@@ -18,7 +18,8 @@ class PermissionSeeder extends Seeder
             ],
             'Items' => [
                 'Items-Page',
-                'Items-Create',
+                'Items-Report-Lost',
+                'Items-Report-Found',
                 'Items-Edit',
                 'Items-View',
                 'Items-Delete',
@@ -27,6 +28,7 @@ class PermissionSeeder extends Seeder
             'Claims' => [
                 'Claims-Page',
                 'Claims-Create',
+                'Claims-Edit',
                 'Claims-Review',
                 'Claims-Delete',
             ],
@@ -40,7 +42,6 @@ class PermissionSeeder extends Seeder
                 'Users-Edit',
                 'Users-View',
                 'Users-Delete',
-                'Users-Print',
             ],
             'Roles' => [
                 'Roles-Page',
@@ -48,7 +49,6 @@ class PermissionSeeder extends Seeder
                 'Roles-Edit',
                 'Roles-View',
                 'Roles-Delete',
-                'Roles-Print',
             ],
             'Settings' => [
                 'Settings-Profile',

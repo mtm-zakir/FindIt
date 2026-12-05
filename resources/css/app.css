@@ -550,6 +550,165 @@ select:focus[data-flux-control] {
     }
 }
 
+/* Auth Page Animations & Glow (Folder3 Nightwatch Style in FindIt Emerald/Teal) */
+@keyframes wall-frame-drop {
+    0% {
+        opacity: 0;
+        transform: perspective(1000px) rotateX(-18deg) rotateZ(-2.5deg) translateY(-20px) scale(0.96);
+    }
+    45% {
+        opacity: 1;
+        transform: perspective(1000px) rotateX(6deg) rotateZ(1.5deg) translateY(3px) scale(1.005);
+    }
+    70% {
+        transform: perspective(1000px) rotateX(-2.5deg) rotateZ(-0.8deg) translateY(-1px) scale(1);
+    }
+    85% {
+        transform: perspective(1000px) rotateX(1deg) rotateZ(0.3deg) translateY(0);
+    }
+    100% {
+        opacity: 1;
+        transform: perspective(1000px) rotateX(0deg) rotateZ(0deg) translateY(0) scale(1);
+    }
+}
+
+.animate-wall-frame {
+    transform-origin: top center;
+    animation: wall-frame-drop 0.9s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes authOrbFloat {
+    0%, 100% { transform: translate(0, 0) scale(1); }
+    25% { transform: translate(30px, -40px) scale(1.05); }
+    50% { transform: translate(-20px, -60px) scale(0.95); }
+    75% { transform: translate(-40px, -20px) scale(1.02); }
+}
+
+@keyframes authOrbFloat2 {
+    0%, 100% { transform: translate(0, 0) scale(1); }
+    25% { transform: translate(-30px, 30px) scale(0.95); }
+    50% { transform: translate(20px, 50px) scale(1.05); }
+    75% { transform: translate(40px, -10px) scale(0.98); }
+}
+
+@keyframes authOrbFloat3 {
+    0%, 100% { transform: translate(0, 0) scale(1); }
+    33% { transform: translate(25px, 25px) scale(1.03); }
+    66% { transform: translate(-25px, -25px) scale(0.97); }
+}
+
+.auth-orb-1 {
+    animation: authOrbFloat 20s ease-in-out infinite;
+    will-change: transform;
+}
+
+.auth-orb-2 {
+    animation: authOrbFloat2 25s ease-in-out infinite;
+    will-change: transform;
+}
+
+.auth-orb-3 {
+    animation: authOrbFloat3 18s ease-in-out infinite;
+    will-change: transform;
+}
+
+@media (max-width: 767px), (hover: none) and (pointer: coarse) {
+    .auth-orb-1,
+    .auth-orb-2,
+    .auth-orb-3 {
+        animation: none;
+        will-change: auto;
+    }
+    .auth-spotlight {
+        display: none;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .auth-orb-1,
+    .auth-orb-2,
+    .auth-orb-3,
+    .animate-wall-frame {
+        animation: none;
+    }
+}
+
+.auth-glow {
+    --glow-spread: 40;
+    --glow-start: 0;
+    pointer-events: none;
+    position: absolute;
+    inset: -2px;
+    border-radius: inherit;
+    opacity: 0;
+    transition: opacity 0.4s ease;
+    z-index: 2;
+}
+
+.auth-glow::after {
+    content: '';
+    position: absolute;
+    inset: -2px;
+    border-radius: inherit;
+    border: 2px solid transparent;
+    background: radial-gradient(circle, #047857 10%, #04785700 20%),
+                radial-gradient(circle at 40% 40%, #0d9488 5%, #0d948800 15%),
+                radial-gradient(circle at 60% 60%, #059669 10%, #05966900 20%),
+                repeating-conic-gradient(
+                    from 236.84deg at 50% 50%,
+                    #047857 0%,
+                    #0d9488 calc(25% / 5),
+                    #059669 calc(50% / 5),
+                    #10b981 calc(75% / 5),
+                    #047857 calc(100% / 5)
+                );
+    background-attachment: fixed;
+    -webkit-mask-clip: padding-box, border-box;
+    mask-clip: padding-box, border-box;
+    -webkit-mask-composite: intersect;
+    mask-composite: intersect;
+    -webkit-mask-image: linear-gradient(#0000, #0000), conic-gradient(from calc((var(--glow-start) - var(--glow-spread)) * 1deg), #00000000 0deg, #fff, #00000000 calc(var(--glow-spread) * 2deg));
+    mask-image: linear-gradient(#0000, #0000), conic-gradient(from calc((var(--glow-start) - var(--glow-spread)) * 1deg), #00000000 0deg, #fff, #00000000 calc(var(--glow-spread) * 2deg));
+}
+
+.auth-glow.active {
+    opacity: 1;
+}
+
+/* Home Page Auto-Marquee Carousel */
+@keyframes homeMarquee {
+    0% {
+        transform: translateX(0);
+    }
+    100% {
+        transform: translateX(-50%);
+    }
+}
+
+.home-marquee-wrapper {
+    overflow: hidden;
+    position: relative;
+    mask-image: linear-gradient(to right, transparent, black 4%, black 96%, transparent);
+    -webkit-mask-image: linear-gradient(to right, transparent, black 4%, black 96%, transparent);
+}
+
+.home-marquee-track {
+    display: flex;
+    width: max-content;
+    gap: 1rem;
+    animation: homeMarquee 34s linear infinite;
+}
+
+.home-marquee-wrapper:hover .home-marquee-track {
+    animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .home-marquee-track {
+        animation: none;
+    }
+}
+
 @media print {
     flux-sidebar,
     flux-header,

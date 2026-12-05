@@ -17,17 +17,17 @@ class RoleSeeder extends Seeder
             'Super Admin' => null, // all permissions
             'Admin' => [
                 'Dashboard-Page',
-                'Items-Page', 'Items-Create', 'Items-Edit', 'Items-View', 'Items-Delete', 'Items-Approve',
-                'Claims-Page', 'Claims-Create', 'Claims-Review', 'Claims-Delete',
+                'Items-Page', 'Items-Report-Lost', 'Items-Report-Found', 'Items-Edit', 'Items-View', 'Items-Delete', 'Items-Approve',
+                'Claims-Page', 'Claims-Create', 'Claims-Edit', 'Claims-Review', 'Claims-Delete',
                 'Categories-Page', 'Categories-Manage',
-                'Users-Page', 'Users-Create', 'Users-Edit', 'Users-View', 'Users-Delete', 'Users-Print',
-                'Roles-Page', 'Roles-Create', 'Roles-Edit', 'Roles-View', 'Roles-Delete', 'Roles-Print',
+                'Users-Page', 'Users-Create', 'Users-Edit', 'Users-View', 'Users-Delete',
+                'Roles-Page', 'Roles-Create', 'Roles-Edit', 'Roles-View', 'Roles-Delete',
                 'Settings-Profile', 'Settings-Security', 'Settings-Appearance',
             ],
             'User' => [
                 'Dashboard-Page',
-                'Items-Page', 'Items-Create', 'Items-Edit', 'Items-View',
-                'Claims-Page', 'Claims-Create',
+                'Items-Page', 'Items-Report-Lost', 'Items-Report-Found', 'Items-Edit', 'Items-View',
+                'Claims-Page', 'Claims-Create', 'Claims-Edit',
                 'Settings-Profile', 'Settings-Security', 'Settings-Appearance',
             ],
         ];

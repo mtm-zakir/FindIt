@@ -74,6 +74,13 @@ new #[Layout('layouts.public')] #[Title('FindIt — Public Lost and Found Manage
 
         return [
             'items' => $items,
+            'latestItems' => Item::query()
+                ->with('category')
+                ->publiclyVisible()
+                ->latest('date_occurred')
+                ->latest('id')
+                ->limit(7)
+                ->get(),
             'categories' => Category::query()->orderBy('name')->get(),
             'stats' => [
                 'lost_count' => Item::query()->publiclyVisible()->where('type', 'lost')->count(),
@@ -85,9 +92,12 @@ new #[Layout('layouts.public')] #[Title('FindIt — Public Lost and Found Manage
 };
 ?>
 
-<div class="min-h-screen flex flex-col bg-slate-50 text-slate-900 dark:bg-zinc-950 dark:text-zinc-100">
+<div class="relative min-h-screen flex flex-col bg-slate-50/70 text-slate-900 overflow-x-clip">
+    {{-- Full-Page Three.js Animated 3D Canvas --}}
+    <div id="findit-three-bg" class="pointer-events-none fixed inset-0 z-0"></div>
+
     {{-- Top Public Navigation (Pinned Glass Blurred Bar) --}}
-    <header class="sticky top-0 z-50 border-b border-slate-200/70 bg-white/70 backdrop-blur-xl shadow-2xs">
+    <header class="sticky top-0 z-50 border-b border-slate-200/70 bg-white/75 backdrop-blur-xl shadow-2xs">
         <div class="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
             <a href="{{ route('home') }}" class="flex items-center" wire:navigate>
                 <img
@@ -138,7 +148,7 @@ new #[Layout('layouts.public')] #[Title('FindIt — Public Lost and Found Manage
     </header>
 
     {{-- Hero Section --}}
-    <section class="relative overflow-hidden border-b border-slate-200/70 bg-white dark:border-zinc-800/80 dark:bg-zinc-900/40">
+    <section class="relative z-10 overflow-hidden border-b border-slate-200/70 bg-white/65 backdrop-blur-xs">
         <div
             class="pointer-events-none absolute inset-0 opacity-40 dark:opacity-20"
             style="background-image: radial-gradient(rgba(148, 163, 184, 0.25) 1px, transparent 1px); background-size: 24px 24px;"
@@ -229,7 +239,72 @@ new #[Layout('layouts.public')] #[Title('FindIt — Public Lost and Found Manage
     </section>
 
     {{-- Search, Filter & Published Listings --}}
-    <main id="browse-items" class="mx-auto w-full max-w-7xl flex-1 px-4 py-10 sm:px-6 lg:px-8 space-y-6">
+    <main id="browse-items" class="relative z-10 mx-auto w-full max-w-7xl flex-1 px-4 py-10 sm:px-6 lg:px-8 space-y-6">
+        {{-- Latest 7 Reports Auto-Marquee Carousel --}}
+        @if ($latestItems->isNotEmpty() && $search === '' && $type === '' && $category === '' && $location === '')
+            <section class="rounded-2xl border border-slate-200/80 bg-white/85 p-4 shadow-sm backdrop-blur-md">
+                <div class="mb-3 flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                        <span class="relative flex h-2.5 w-2.5">
+                            <span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#0d9488] opacity-75"></span>
+                            <span class="relative inline-flex h-2.5 w-2.5 rounded-full bg-[#047857]"></span>
+                        </span>
+                        <h3 class="text-sm font-bold tracking-tight text-slate-900">Latest 7 Lost &amp; Found Reports</h3>
+                    </div>
+                    <span class="text-[11px] font-medium text-slate-500">Auto-scrolling showcase &middot; Hover to pause</span>
+                </div>
+
+                <div class="home-marquee-wrapper py-1">
+                    <div class="home-marquee-track">
+                        @foreach ([$latestItems, $latestItems] as $loopPass)
+                            @foreach ($loopPass as $latest)
+                                <a
+                                    href="{{ auth()->check() ? route('items.show', $latest) : route('login') }}"
+                                    wire:navigate
+                                    class="group flex w-[260px] shrink-0 flex-col overflow-hidden rounded-xl border border-slate-200/80 bg-white shadow-xs transition hover:-translate-y-0.5 hover:border-emerald-300 hover:shadow-md"
+                                >
+                                    <div class="relative h-32 w-full overflow-hidden bg-gradient-to-br from-slate-100 via-emerald-50 to-teal-100">
+                                        @if ($latest->image_path && auth()->check())
+                                            <img
+                                                src="{{ route('items.image', $latest) }}"
+                                                alt="{{ $latest->title }}"
+                                                class="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+                                            />
+                                        @elseif ($latest->image_path)
+                                            <img
+                                                src="{{ route('items.image', $latest) }}"
+                                                alt="{{ $latest->title }}"
+                                                class="h-full w-full object-cover blur-md scale-110 opacity-75"
+                                            />
+                                        @else
+                                            <div class="flex h-full w-full flex-col items-center justify-center gap-1 text-slate-400 {{ auth()->guest() ? 'blur-xs opacity-75' : '' }}">
+                                                <svg class="size-8" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" d="m2.25 15.75 5.159-5.159a2.25 2.25 0 0 1 3.182 0l5.159 5.159m-1.5-1.5 1.409-1.409a2.25 2.25 0 0 1 3.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 0 0 1.5-1.5V6a1.5 1.5 0 0 0-1.5-1.5H3.75A1.5 1.5 0 0 0 2.25 6v12a1.5 1.5 0 0 0 1.5 1.5Zm10.5-11.25h.008v.008h-.008V8.25Zm.375 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Z" />
+                                                </svg>
+                                                <span class="text-[11px] font-medium">{{ $latest->category?->name ?? 'Item' }}</span>
+                                            </div>
+                                        @endif
+
+                                        <span class="absolute top-2 left-2 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide shadow-xs {{ $latest->type === 'lost' ? 'bg-rose-600 text-white' : 'bg-[#047857] text-white' }}">
+                                            {{ ucfirst($latest->type) }}
+                                        </span>
+                                    </div>
+
+                                    <div class="flex flex-1 flex-col justify-between p-3">
+                                        <div>
+                                            <p class="truncate text-xs font-bold text-slate-900 group-hover:text-[#047857]">{{ $latest->title }}</p>
+                                            <p class="mt-0.5 truncate text-[11px] text-slate-500">{{ $latest->category?->name ?? 'General' }} &bull; {{ $latest->location }}</p>
+                                        </div>
+                                        <p class="mt-2 text-[10px] font-semibold text-teal-700">{{ $latest->date_occurred?->format('M d, Y') }}</p>
+                                    </div>
+                                </a>
+                            @endforeach
+                        @endforeach
+                    </div>
+                </div>
+            </section>
+        @endif
+
         <div class="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
             <div>
                 <h2 class="text-xl font-bold tracking-tight text-slate-900 dark:text-white sm:text-2xl">
@@ -289,7 +364,7 @@ new #[Layout('layouts.public')] #[Title('FindIt — Public Lost and Found Manage
                         <input
                             type="text"
                             wire:model.live.debounce.300ms="location"
-                            placeholder="e.g. Kandy, Colombo"
+                            placeholder="Enter Location"
                             class="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#020F22] focus:outline-none dark:border-zinc-700 dark:bg-zinc-950 dark:text-white"
                         />
                     </div>
@@ -416,7 +491,7 @@ new #[Layout('layouts.public')] #[Title('FindIt — Public Lost and Found Manage
     </main>
 
     {{-- How It Works Section --}}
-    <section id="how-it-works" class="border-t border-slate-200 bg-white py-12 dark:border-zinc-800 dark:bg-zinc-900/40">
+    <section id="how-it-works" class="relative z-10 border-t border-slate-200 bg-white/75 py-12 backdrop-blur-md">
         <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <div class="mb-8 text-center">
                 <h2 class="text-xl font-bold text-slate-900 dark:text-white sm:text-2xl">How FindIt Works</h2>
@@ -452,20 +527,11 @@ new #[Layout('layouts.public')] #[Title('FindIt — Public Lost and Found Manage
     </section>
 
     {{-- Pinned Glass Blurred Bottom Footer --}}
-    <footer class="sticky bottom-0 z-40 border-t border-slate-200/70 bg-white/75 py-3 backdrop-blur-xl shadow-[0_-2px_10px_rgba(0,0,0,0.04)]">
-        <div class="mx-auto flex max-w-7xl flex-col items-center justify-between gap-2 px-4 text-xs text-slate-600 sm:flex-row sm:px-6 lg:px-8">
-            <span class="font-medium text-center sm:text-left">
-                &copy; {{ date('Y') }} <strong>FindIt</strong> — Public Lost and Found Management System for Sri Lanka.
+    <footer class="sticky bottom-0 z-40 border-t border-slate-200/70 bg-white/80 py-1.5 backdrop-blur-xl shadow-[0_-2px_10px_rgba(0,0,0,0.04)]">
+        <div class="mx-auto flex max-w-7xl items-center justify-center px-4 text-[11px] text-slate-600 sm:px-6 lg:px-8">
+            <span class="font-medium text-center">
+                &copy; {{ date('Y') }} <strong class="text-slate-800">FindIt</strong> — Public Lost and Found Management System for Sri Lanka.
             </span>
-            <div class="flex items-center gap-4 text-[11px] font-semibold">
-                <a href="#browse-items" class="hover:text-[#020F22]">Browse Listings</a>
-                <a href="#how-it-works" class="hover:text-[#020F22]">How It Works</a>
-                @guest
-                    <a href="{{ route('login') }}" class="text-[#020F22] hover:underline">Log in</a>
-                @else
-                    <a href="{{ route('items.create') }}" wire:navigate class="text-teal-700 hover:underline">Report Item</a>
-                @endguest
-            </div>
         </div>
     </footer>
 </div>
@@ -621,4 +687,126 @@ new #[Layout('layouts.public')] #[Title('FindIt — Public Lost and Found Manage
 
     document.addEventListener('DOMContentLoaded', initFindItThreeStats);
     document.addEventListener('livewire:navigated', initFindItThreeStats);
+
+    function initFindItFullPageThree() {
+        const bgContainer = document.getElementById('findit-three-bg');
+        if (!bgContainer || bgContainer.dataset.initialized === 'true') return;
+        bgContainer.dataset.initialized = 'true';
+
+        import('https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js')
+            .then((THREE) => {
+                if (!document.body.contains(bgContainer)) return;
+
+                const scene = new THREE.Scene();
+                const camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.1, 100);
+                camera.position.z = 9;
+
+                const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
+                renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+                renderer.setSize(window.innerWidth, window.innerHeight);
+                bgContainer.innerHTML = '';
+                bgContainer.appendChild(renderer.domElement);
+
+                const ambient = new THREE.AmbientLight(0xffffff, 0.9);
+                scene.add(ambient);
+                const dirLight = new THREE.DirectionalLight(0x14b8a6, 1.1);
+                dirLight.position.set(5, 8, 6);
+                scene.add(dirLight);
+
+                const group = new THREE.Group();
+                scene.add(group);
+
+                const shapeConfigs = [
+                    { geo: new THREE.IcosahedronGeometry(1.1, 0), color: 0x047857, pos: [-6.2, 2.8, -2] },
+                    { geo: new THREE.OctahedronGeometry(1.0, 0), color: 0x0d9488, pos: [6.4, 2.2, -2.5] },
+                    { geo: new THREE.TorusKnotGeometry(0.75, 0.22, 64, 12), color: 0x059669, pos: [-5.4, -2.8, -1.5] },
+                    { geo: new THREE.DodecahedronGeometry(0.9, 0), color: 0x14b8a6, pos: [5.8, -2.4, -1.8] },
+                    { geo: new THREE.IcosahedronGeometry(0.65, 0), color: 0x10b981, pos: [0.5, 3.6, -3.5] },
+                    { geo: new THREE.OctahedronGeometry(0.7, 0), color: 0x0f766e, pos: [-1.2, -3.5, -3] },
+                ];
+
+                const meshes = shapeConfigs.map((cfg, idx) => {
+                    const mat = new THREE.MeshStandardMaterial({
+                        color: cfg.color,
+                        roughness: 0.3,
+                        metalness: 0.15,
+                        transparent: true,
+                        opacity: 0.2,
+                        wireframe: idx % 2 === 0,
+                    });
+                    const mesh = new THREE.Mesh(cfg.geo, mat);
+                    mesh.position.set(...cfg.pos);
+                    mesh.userData = { baseY: cfg.pos[1], speed: 0.45 + idx * 0.15, offset: idx * 1.1 };
+                    group.add(mesh);
+                    return mesh;
+                });
+
+                const count = 150;
+                const posArr = new Float32Array(count * 3);
+                for (let i = 0; i < count; i++) {
+                    posArr[i * 3] = (Math.random() - 0.5) * 22;
+                    posArr[i * 3 + 1] = (Math.random() - 0.5) * 14;
+                    posArr[i * 3 + 2] = (Math.random() - 0.5) * 8 - 2;
+                }
+                const pGeo = new THREE.BufferGeometry();
+                pGeo.setAttribute('position', new THREE.BufferAttribute(posArr, 3));
+                const pMat = new THREE.PointsMaterial({
+                    color: 0x047857,
+                    size: 0.065,
+                    transparent: true,
+                    opacity: 0.38,
+                });
+                const particles = new THREE.Points(pGeo, pMat);
+                scene.add(particles);
+
+                let targetX = 0;
+                let targetY = 0;
+                const onMouseMove = (e) => {
+                    targetX = (e.clientX / window.innerWidth - 0.5) * 0.4;
+                    targetY = (e.clientY / window.innerHeight - 0.5) * 0.25;
+                };
+                window.addEventListener('mousemove', onMouseMove, { passive: true });
+
+                const onResize = () => {
+                    if (!document.body.contains(bgContainer)) return;
+                    camera.aspect = window.innerWidth / window.innerHeight;
+                    camera.updateProjectionMatrix();
+                    renderer.setSize(window.innerWidth, window.innerHeight);
+                };
+                window.addEventListener('resize', onResize);
+
+                const clock = new THREE.Clock();
+                let animId;
+                const animate = () => {
+                    if (!document.body.contains(bgContainer)) {
+                        cancelAnimationFrame(animId);
+                        renderer.dispose();
+                        window.removeEventListener('mousemove', onMouseMove);
+                        window.removeEventListener('resize', onResize);
+                        return;
+                    }
+                    animId = requestAnimationFrame(animate);
+                    const t = clock.getElapsedTime();
+                    const scrollOffset = (window.scrollY || 0) * 0.0012;
+
+                    meshes.forEach((m) => {
+                        m.rotation.x += 0.003;
+                        m.rotation.y += 0.005;
+                        m.position.y = m.userData.baseY + Math.sin(t * m.userData.speed + m.userData.offset) * 0.35 + scrollOffset;
+                    });
+
+                    particles.rotation.y = t * 0.025;
+                    particles.position.y = scrollOffset * 0.6;
+                    group.rotation.y += (targetX - group.rotation.y) * 0.04;
+                    group.rotation.x += (targetY - group.rotation.x) * 0.04;
+
+                    renderer.render(scene, camera);
+                };
+                animate();
+            })
+            .catch(() => {});
+    }
+
+    document.addEventListener('DOMContentLoaded', initFindItFullPageThree);
+    document.addEventListener('livewire:navigated', initFindItFullPageThree);
 </script>

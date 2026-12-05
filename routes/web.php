@@ -9,13 +9,18 @@ Route::middleware(['auth', 'verified'])->group(function (): void {
     Route::livewire('dashboard', 'pages::dashboard')->name('dashboard');
 
     Route::livewire('items', 'pages::items.index')->name('items.index');
-    Route::livewire('items/create', 'pages::items.create')->name('items.create');
+    Route::livewire('items/report-lost', 'pages::items.report-lost')->name('items.report-lost');
+    Route::livewire('items/report-found', 'pages::items.report-found')->name('items.report-found');
     Route::livewire('items/{item}', 'pages::items.show')->name('items.show');
     Route::livewire('items/{item}/edit', 'pages::items.edit')->name('items.edit');
     Route::get('items/{item}/image', ItemImageController::class)->name('items.image');
 
     Route::livewire('claims', 'pages::claims.index')->name('claims.index');
+    Route::livewire('claims/{claim}/edit', 'pages::claims.edit')->name('claims.edit');
     Route::livewire('categories', 'pages::categories.index')->name('categories.index');
+    Route::livewire('categories/create', 'pages::categories.create')->name('categories.create');
+    Route::livewire('categories/{category}', 'pages::categories.show')->name('categories.show');
+    Route::livewire('categories/{category}/edit', 'pages::categories.edit')->name('categories.edit');
 
     Route::livewire('users', 'pages::users.index')->name('users.index');
     Route::livewire('users/create', 'pages::users.create')->name('users.create');

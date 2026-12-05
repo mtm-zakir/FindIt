@@ -254,7 +254,7 @@ new #[Layout('layouts.app')] #[Title('Ownership Claims')] class extends Componen
                 <tbody class="divide-y divide-zinc-100">
                     @forelse ($claims as $claim)
                         <tr wire:key="claim-row-{{ $claim->id }}" class="transition hover:bg-emerald-50/60">
-                            <td class="px-3 py-1.5 font-mono text-sm font-bold text-[#020F22]">
+                            <td class="px-3 py-1.5 text-[13px] font-bold text-[#020F22]">
                                 {{ $claim->claim_reference }}
                             </td>
                             <td class="px-3 py-1.5">
@@ -291,6 +291,19 @@ new #[Layout('layouts.app')] #[Title('Ownership Claims')] class extends Componen
                                             </button>
                                         @endcan
                                     @endif
+
+                                    @can('Claims-Edit')
+                                        @if (auth()->user()->isAdmin() || $claim->user_id === auth()->id())
+                                            <a
+                                                href="{{ route('claims.edit', $claim) }}"
+                                                wire:navigate
+                                                class="rounded-md p-2 text-blue-600 hover:bg-blue-50"
+                                                title="Edit Claim"
+                                            >
+                                                <flux:icon.pencil-square class="size-4.5" />
+                                            </a>
+                                        @endif
+                                    @endcan
 
                                     @can('Claims-Delete')
                                         <button

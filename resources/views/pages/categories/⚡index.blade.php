@@ -1,8 +1,7 @@
 <?php
 
 use App\Models\Category;
-use Illuminate\Support\Str;
-use Illuminate\Validation\Rule;
+use App\Models\Item;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
@@ -17,14 +16,15 @@ new #[Layout('layouts.app')] #[Title('Categories')] class extends Component
     public string $search = '';
 
     #[Url]
-    public string $sortField = 'name';
+    public string $sortField = 'id';
 
     #[Url]
-    public string $sortDirection = 'asc';
+    public string $sortDirection = 'desc';
 
-    public string $name = '';
+    /** @var array<int, int> */
+    public array $selectedIds = [];
 
-    public ?int $editingId = null;
+    public bool $selectAll = false;
 
     public function mount(): void
     {
@@ -36,10 +36,15 @@ new #[Layout('layouts.app')] #[Title('Categories')] class extends Component
         $this->resetPage();
     }
 
+    public function clearSearch(): void
+    {
+        $this->search = '';
+        $this->resetPage();
+    }
+
     public function sortBy(string $field): void
     {
-        $allowed = ['id', 'name', 'slug', 'items_count', 'created_at'];
-        if (! in_array($field, $allowed, true)) {
+        if (! in_array($field, ['id', 'name', 'slug', 'items_count', 'created_at'], true)) {
             return;
         }
 
@@ -51,56 +56,22 @@ new #[Layout('layouts.app')] #[Title('Categories')] class extends Component
         }
     }
 
-    public function editCategory(int $id): void
+    public function updatedSelectAll(bool $value): void
     {
-        $this->authorize('Categories-Manage');
-        $cat = Category::query()->findOrFail($id);
-        $this->editingId = $cat->id;
-        $this->name = $cat->name;
-    }
-
-    public function cancelEdit(): void
-    {
-        $this->reset(['editingId', 'name']);
-    }
-
-    public function save(): void
-    {
-        $this->authorize('Categories-Manage');
-
-        $validated = $this->validate([
-            'name' => ['required', 'string', 'max:100', Rule::unique(Category::class, 'name')->ignore($this->editingId)],
-        ]);
-
-        if ($this->editingId) {
-            Category::query()->findOrFail($this->editingId)->update([
-                'name' => $validated['name'],
-                'slug' => Str::slug($validated['name']),
-            ]);
-            $msg = 'Category updated successfully.';
+        if ($value) {
+            $this->selectedIds = $this->getCategoriesQuery()->pluck('id')->map(fn ($id): int => (int) $id)->all();
         } else {
-            Category::query()->create([
-                'name' => $validated['name'],
-                'slug' => Str::slug($validated['name']),
-            ]);
-            $msg = 'Category created successfully.';
+            $this->selectedIds = [];
         }
-
-        $this->reset(['editingId', 'name']);
-
-        $this->dispatch('swal:success', [
-            'title' => 'Success!',
-            'text' => $msg,
-            'timer' => 2000,
-        ]);
     }
 
     public function deleteCategory(int $id): void
     {
         $this->authorize('Categories-Manage');
-        $cat = Category::query()->withCount('items')->findOrFail($id);
 
-        if ($cat->items_count > 0) {
+        $category = Category::query()->withCount('items')->findOrFail($id);
+
+        if ($category->items_count > 0) {
             $this->dispatch('swal:error', [
                 'title' => 'Cannot Delete',
                 'text' => 'This category has existing item reports.',
@@ -109,25 +80,93 @@ new #[Layout('layouts.app')] #[Title('Categories')] class extends Component
             return;
         }
 
-        $cat->delete();
+        $category->delete();
+        $this->selectedIds = array_values(array_diff($this->selectedIds, [$id]));
 
         $this->dispatch('swal:success', [
             'title' => 'Deleted!',
-            'text' => 'Category deleted.',
+            'text' => 'Category has been deleted.',
             'timer' => 2000,
         ]);
+    }
+
+    public function bulkDelete(array $ids = []): void
+    {
+        $this->authorize('Categories-Manage');
+
+        $sourceIds = $ids !== [] ? $ids : $this->selectedIds;
+        $cleanIds = collect($sourceIds)
+            ->map(fn ($id): int => (int) $id)
+            ->filter(fn (int $id): bool => $id > 0)
+            ->values()
+            ->all();
+
+        if ($cleanIds === []) {
+            $this->dispatch('swal:error', [
+                'title' => 'Nothing Deleted',
+                'text' => 'No categories were selected.',
+            ]);
+
+            return;
+        }
+
+        $eligibleIds = Category::query()
+            ->withCount('items')
+            ->whereIn('id', $cleanIds)
+            ->get()
+            ->filter(fn (Category $category): bool => $category->items_count === 0)
+            ->pluck('id')
+            ->all();
+
+        if ($eligibleIds === []) {
+            $this->dispatch('swal:error', [
+                'title' => 'Cannot Delete',
+                'text' => 'Selected categories have existing item reports.',
+            ]);
+
+            return;
+        }
+
+        Category::query()->whereIn('id', $eligibleIds)->delete();
+        $this->selectedIds = [];
+        $this->selectAll = false;
+
+        $skipped = count($cleanIds) - count($eligibleIds);
+        $message = $skipped > 0
+            ? count($eligibleIds).' categories deleted ('.$skipped.' skipped because they have item reports).'
+            : 'Selected categories have been deleted.';
+
+        $this->dispatch('swal:success', [
+            'title' => 'Deleted!',
+            'text' => $message,
+            'timer' => 2000,
+        ]);
+    }
+
+    private function getCategoriesQuery()
+    {
+        return Category::query()
+            ->withCount('items')
+            ->when($this->search !== '', function ($query): void {
+                $term = '%'.$this->search.'%';
+                $query->where(function ($sub) use ($term): void {
+                    $sub->where('name', 'like', $term)
+                        ->orWhere('slug', 'like', $term);
+                });
+            })
+            ->orderBy($this->sortField, $this->sortDirection);
     }
 
     public function with(): array
     {
         return [
-            'categories' => Category::query()
-                ->withCount('items')
-                ->when($this->search !== '', fn ($q) => $q->where('name', 'like', '%'.$this->search.'%'))
-                ->orderBy($this->sortField, $this->sortDirection)
-                ->paginate(10),
-            'totalCategories' => Category::query()->count(),
-            'usedCategories' => Category::query()->has('items')->count(),
+            'categories' => $this->getCategoriesQuery()->paginate(10),
+            'stats' => [
+                'total_categories' => Category::query()->count(),
+                'active_categories' => Category::query()->has('items')->count(),
+                'unused_categories' => Category::query()->doesntHave('items')->count(),
+                'total_items' => Item::query()->count(),
+            ],
         ];
     }
 };
@@ -137,126 +176,232 @@ new #[Layout('layouts.app')] #[Title('Categories')] class extends Component
     {{-- Sticky Page Header --}}
     <div class="items-page-sticky-header sticky top-0 z-20 flex flex-col gap-2 border-b border-zinc-200 px-3 py-2 shadow-2xs sm:flex-row sm:items-center sm:justify-between">
         <div class="min-w-0">
-            <h1 class="truncate text-sm font-semibold leading-tight text-zinc-900 sm:text-[15px]">Item Categories</h1>
+            <h1 class="truncate text-sm font-semibold leading-tight text-zinc-900 sm:text-[15px]">Categories</h1>
             <p class="mt-0.5 text-[11px] font-medium leading-none text-teal-700">Manage reusable lost &amp; found item categories</p>
+        </div>
+
+        <div class="no-print flex flex-wrap items-center gap-1.5">
+            @can('Categories-Manage')
+                <a
+                    href="{{ route('categories.create') }}"
+                    wire:navigate
+                    class="global-button inline-flex h-8 items-center gap-1.5 px-3.5 text-[13px] font-bold shadow-xs"
+                >
+                    <flux:icon.plus class="size-4" />
+                    <span>Add Category</span>
+                </a>
+            @endcan
         </div>
     </div>
 
-    {{-- Colored Stats Cards --}}
-    <div class="grid w-full grid-cols-1 gap-2 px-3 sm:grid-cols-2">
+    {{-- Stats Cards (.cookieCard colored) --}}
+    <div class="grid w-full grid-cols-1 gap-2 px-3 sm:grid-cols-2 lg:grid-cols-4">
         <div class="cookieCard cookieCard--blue">
             <div class="cookieHeading">
                 <flux:icon.tag class="mr-2 size-4" />
                 Total Categories
             </div>
-            <div class="cookieDescription">Configured item categories.</div>
-            <span class="card-value">{{ $totalCategories }}</span>
+            <div class="cookieDescription">All categories in system.</div>
+            <span class="card-value">{{ $stats['total_categories'] }}</span>
         </div>
 
         <div class="cookieCard cookieCard--green">
             <div class="cookieHeading">
                 <flux:icon.check-circle class="mr-2 size-4" />
-                Active Categories
+                Active
             </div>
             <div class="cookieDescription">Categories with item reports.</div>
-            <span class="card-value">{{ $usedCategories }}</span>
+            <span class="card-value">{{ $stats['active_categories'] }}</span>
+        </div>
+
+        <div class="cookieCard cookieCard--yellow">
+            <div class="cookieHeading">
+                <flux:icon.folder class="mr-2 size-4" />
+                Unused
+            </div>
+            <div class="cookieDescription">Categories without reports yet.</div>
+            <span class="card-value">{{ $stats['unused_categories'] }}</span>
+        </div>
+
+        <div class="cookieCard cookieCard--teal">
+            <div class="cookieHeading">
+                <flux:icon.archive-box class="mr-2 size-4" />
+                Item Reports
+            </div>
+            <div class="cookieDescription">Total categorized items.</div>
+            <span class="card-value">{{ $stats['total_items'] }}</span>
         </div>
     </div>
 
-    <div class="mx-3 mb-3 grid grid-cols-1 gap-3 lg:grid-cols-12">
-        @can('Categories-Manage')
-            <form wire:submit="save" class="h-fit rounded-xl border border-zinc-200 bg-white p-4 shadow-xs lg:col-span-4 space-y-3">
-                <h2 class="text-sm font-bold text-zinc-900">{{ $editingId ? 'Edit Category' : 'Add Category' }}</h2>
-
-                <flux:field>
-                    <flux:label>Category Name</flux:label>
-                    <flux:input wire:model="name" placeholder="e.g. Electronics" required />
-                    <flux:error name="name" />
-                </flux:field>
-
-                <div class="flex items-center gap-2">
-                    <button type="submit" class="global-button px-4 py-1.5 text-xs font-bold">
-                        {{ $editingId ? 'Update' : 'Add Category' }}
-                    </button>
-                    @if ($editingId)
-                        <button type="button" wire:click="cancelEdit" class="rounded-md border border-zinc-300 px-3 py-1.5 text-xs font-semibold text-zinc-700">
-                            Cancel
-                        </button>
-                    @endif
-                </div>
-            </form>
-        @endcan
-
-        <div class="rounded-xl border border-zinc-200 bg-white shadow-xs lg:col-span-8">
-            <div class="border-b border-zinc-200 px-3 py-2">
+    {{-- Main Table Container (Instant Alpine Selection) --}}
+    <div
+        class="mx-3 mb-3 rounded-xl border border-zinc-200 bg-white shadow-xs"
+        x-data="{
+            selected: [],
+            allIds: @js($categories->pluck('id')->map(fn ($id) => (string) $id)->values()->all()),
+            get allSelected() {
+                return this.allIds.length > 0 && this.selected.length === this.allIds.length;
+            },
+            toggleAll(checked) {
+                this.selected = checked ? [...this.allIds] : [];
+            }
+        }"
+    >
+        {{-- Table Toolbar --}}
+        <div class="no-print flex flex-col gap-2 border-b border-zinc-200 px-3 py-2 sm:flex-row sm:items-center sm:justify-between">
+            <div class="relative min-w-0 flex-1">
                 <input
                     type="text"
                     wire:model.live.debounce.300ms="search"
-                    placeholder="Search by Category Name..."
-                    class="w-full rounded-md border border-zinc-300 bg-zinc-50 px-3 py-1.5 text-xs text-zinc-900 focus:border-[#020F22] focus:outline-none"
+                    placeholder="Search by Name, Slug..."
+                    class="w-full rounded-md border border-zinc-300 bg-zinc-50 py-1.5 pr-8 pl-3 text-xs text-zinc-900 placeholder:text-zinc-400 focus:border-[#020F22] focus:outline-none"
                 />
+                @if ($search !== '')
+                    <button
+                        type="button"
+                        wire:click="clearSearch"
+                        class="absolute top-1/2 right-2 -translate-y-1/2 text-zinc-400 hover:text-zinc-600"
+                    >
+                        <flux:icon.x-mark class="size-4" />
+                    </button>
+                @endif
             </div>
 
-            <div class="overflow-x-auto">
-                <table class="w-full text-left text-[13px]">
-                    <thead class="border-b border-zinc-200 bg-zinc-50 text-[11px] font-semibold uppercase tracking-wider text-zinc-500">
-                        <tr>
-                            <th class="px-3 py-2">
-                                <button type="button" wire:click="sortBy('name')" class="flex items-center gap-1 font-semibold uppercase hover:text-zinc-900">
-                                    Name @if($sortField === 'name') <span>{{ $sortDirection === 'asc' ? '↑' : '↓' }}</span> @endif
-                                </button>
-                            </th>
-                            <th class="px-3 py-2">
-                                <button type="button" wire:click="sortBy('slug')" class="flex items-center gap-1 font-semibold uppercase hover:text-zinc-900">
-                                    Slug @if($sortField === 'slug') <span>{{ $sortDirection === 'asc' ? '↑' : '↓' }}</span> @endif
-                                </button>
-                            </th>
-                            <th class="px-3 py-2">
-                                <button type="button" wire:click="sortBy('items_count')" class="flex items-center gap-1 font-semibold uppercase hover:text-zinc-900">
-                                    Items @if($sortField === 'items_count') <span>{{ $sortDirection === 'asc' ? '↑' : '↓' }}</span> @endif
-                                </button>
-                            </th>
-                            <th class="px-3 py-2 text-right">Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-zinc-100">
-                        @forelse ($categories as $cat)
-                            <tr wire:key="cat-row-{{ $cat->id }}" class="transition hover:bg-emerald-50/60">
-                                <td class="px-3 py-1.5 font-semibold text-zinc-900">{{ $cat->name }}</td>
-                                <td class="px-3 py-1.5 font-mono text-xs text-zinc-500">{{ $cat->slug }}</td>
-                                <td class="px-3 py-1.5 text-sm font-semibold text-zinc-700">{{ $cat->items_count }}</td>
-                                <td class="px-3 py-1.5 text-right">
-                                    @can('Categories-Manage')
-                                        <div class="inline-flex items-center gap-1">
-                                            <button type="button" wire:click="editCategory({{ $cat->id }})" class="rounded-md p-2 text-blue-600 hover:bg-blue-50" title="Edit">
-                                                <flux:icon.pencil-square class="size-4.5" />
-                                            </button>
-                                            <button
-                                                type="button"
-                                                onclick="confirmDeleteAction('{{ $this->getId() }}', 'deleteCategory', {{ $cat->id }}, 'Are you sure?', 'Delete this category?')"
-                                                class="rounded-md p-2 text-rose-600 hover:bg-rose-50"
-                                                title="Delete"
-                                            >
-                                                <flux:icon.trash class="size-4.5" />
-                                            </button>
-                                        </div>
-                                    @endcan
-                                </td>
-                            </tr>
-                        @empty
-                            <tr>
-                                <td colspan="4" class="px-3 py-8 text-center text-sm text-zinc-500">No categories found.</td>
-                            </tr>
-                        @endforelse
-                    </tbody>
-                </table>
-            </div>
-
-            @if ($categories->hasPages())
-                <div class="border-t border-zinc-200 px-3 py-2">
-                    {{ $categories->links('vendor.livewire.template-pagination') }}
-                </div>
-            @endif
+            @can('Categories-Manage')
+                <button
+                    type="button"
+                    x-cloak
+                    x-show="selected.length > 0"
+                    @click="confirmBulkDeleteAction('{{ $this->getId() }}', 'bulkDelete', selected, 'categories'); selected = []"
+                    class="btn-gradient-danger inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold shadow-xs"
+                >
+                    <flux:icon.trash class="size-3.5" />
+                    <span>Delete Selected (<span x-text="selected.length"></span>)</span>
+                </button>
+            @endcan
         </div>
+
+        {{-- Table --}}
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-[13px]">
+                <thead class="border-b border-zinc-200 bg-zinc-50 text-[11px] font-semibold uppercase tracking-wider text-zinc-500">
+                    <tr>
+                        <th class="no-print w-9 px-2.5 py-1.5">
+                            <input
+                                type="checkbox"
+                                :checked="allSelected"
+                                @change="toggleAll($event.target.checked)"
+                                class="template-checkbox"
+                            />
+                        </th>
+                        <th class="px-2.5 py-1.5">
+                            <button type="button" wire:click="sortBy('name')" class="flex items-center gap-1 font-semibold uppercase hover:text-zinc-900">
+                                Category Name
+                                @if ($sortField === 'name')
+                                    <span>{{ $sortDirection === 'asc' ? '↑' : '↓' }}</span>
+                                @endif
+                            </button>
+                        </th>
+                        <th class="px-2.5 py-1.5">
+                            <button type="button" wire:click="sortBy('slug')" class="flex items-center gap-1 font-semibold uppercase hover:text-zinc-900">
+                                Slug
+                                @if ($sortField === 'slug')
+                                    <span>{{ $sortDirection === 'asc' ? '↑' : '↓' }}</span>
+                                @endif
+                            </button>
+                        </th>
+                        <th class="px-2.5 py-1.5">
+                            <button type="button" wire:click="sortBy('items_count')" class="flex items-center gap-1 font-semibold uppercase hover:text-zinc-900">
+                                Item Reports
+                                @if ($sortField === 'items_count')
+                                    <span>{{ $sortDirection === 'asc' ? '↑' : '↓' }}</span>
+                                @endif
+                            </button>
+                        </th>
+                        <th class="px-2.5 py-1.5">
+                            <button type="button" wire:click="sortBy('created_at')" class="flex items-center gap-1 font-semibold uppercase hover:text-zinc-900">
+                                Created
+                                @if ($sortField === 'created_at')
+                                    <span>{{ $sortDirection === 'asc' ? '↑' : '↓' }}</span>
+                                @endif
+                            </button>
+                        </th>
+                        <th class="no-print px-2.5 py-1.5 text-right">Actions</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-zinc-100">
+                    @forelse ($categories as $category)
+                        <tr wire:key="category-row-{{ $category->id }}" class="transition hover:bg-emerald-50/60">
+                            <td class="no-print px-2.5 py-1">
+                                <input
+                                    type="checkbox"
+                                    value="{{ $category->id }}"
+                                    x-model="selected"
+                                    class="template-checkbox"
+                                />
+                            </td>
+                            <td class="px-2.5 py-1 font-semibold text-zinc-900">
+                                {{ $category->name }}
+                            </td>
+                            <td class="px-2.5 py-1 font-mono text-xs text-zinc-600">
+                                {{ $category->slug }}
+                            </td>
+                            <td class="px-2.5 py-1">
+                                <span class="inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold {{ $category->items_count > 0 ? 'bg-emerald-500/15 text-emerald-700' : 'bg-zinc-100 text-zinc-600' }}">
+                                    {{ $category->items_count }} {{ Str::plural('item', $category->items_count) }}
+                                </span>
+                            </td>
+                            <td class="px-2.5 py-1 text-[11px] text-zinc-500">
+                                {{ $category->created_at?->format('M d, Y') }}
+                            </td>
+                            <td class="no-print px-2.5 py-1 text-right">
+                                <div class="inline-flex items-center justify-end gap-0.5">
+                                    <a
+                                        href="{{ route('categories.show', $category) }}"
+                                        wire:navigate
+                                        class="rounded-md p-1.5 text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900"
+                                        title="View Category"
+                                    >
+                                        <flux:icon.eye class="size-4" />
+                                    </a>
+
+                                    @can('Categories-Manage')
+                                        <a
+                                            href="{{ route('categories.edit', $category) }}"
+                                            wire:navigate
+                                            class="rounded-md p-1.5 text-blue-600 hover:bg-blue-50"
+                                            title="Edit Category"
+                                        >
+                                            <flux:icon.pencil-square class="size-4" />
+                                        </a>
+
+                                        <button
+                                            type="button"
+                                            onclick="confirmDeleteAction('{{ $this->getId() }}', 'deleteCategory', {{ $category->id }}, 'Are you sure?', 'This category will be permanently deleted.')"
+                                            class="rounded-md p-1.5 text-rose-600 hover:bg-rose-50"
+                                            title="Delete Category"
+                                        >
+                                            <flux:icon.trash class="size-4" />
+                                        </button>
+                                    @endcan
+                                </div>
+                            </td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="6" class="px-3 py-8 text-center text-sm text-zinc-500">
+                                No categories found.
+                            </td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+
+        @if ($categories->hasPages())
+            <div class="border-t border-zinc-200 px-3 py-2">
+                {{ $categories->links('vendor.livewire.template-pagination') }}
+            </div>
+        @endif
     </div>
 </div>

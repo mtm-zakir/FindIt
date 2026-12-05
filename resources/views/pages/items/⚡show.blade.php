@@ -152,7 +152,14 @@ new #[Layout('layouts.app')] #[Title('Item Details')] class extends Component
             {{-- Main Item Details & Protected Image --}}
             <div class="rounded-xl border border-zinc-200 bg-white p-5 shadow-xs lg:col-span-7 space-y-4">
                 <div class="overflow-hidden rounded-lg border border-zinc-200 bg-zinc-100">
-                    @if ($item->image_path)
+                    @php $imagePaths = $item->allImagePaths(); @endphp
+                    @if (count($imagePaths) > 1)
+                        <div class="grid grid-cols-1 gap-2 p-2 sm:grid-cols-2">
+                            @foreach ($imagePaths as $idx => $path)
+                                <img src="{{ route('items.image', ['item' => $item, 'index' => $idx]) }}" alt="{{ $item->title }} ({{ $idx + 1 }})" class="h-56 w-full rounded-md object-cover" />
+                            @endforeach
+                        </div>
+                    @elseif (count($imagePaths) === 1)
                         <img src="{{ route('items.image', $item) }}" alt="{{ $item->title }}" class="h-72 w-full object-cover" />
                     @else
                         <div class="flex h-48 flex-col items-center justify-center text-zinc-400">
@@ -181,6 +188,12 @@ new #[Layout('layouts.app')] #[Title('Item Details')] class extends Component
                         <span class="text-zinc-500">Location</span>
                         <p class="font-semibold text-zinc-900">{{ $item->location }}</p>
                     </div>
+                    @if ($item->geo_location)
+                        <div>
+                            <span class="text-zinc-500">GPS Geo-Location</span>
+                            <p class="font-semibold text-[#047857]">{{ $item->geo_location }}</p>
+                        </div>
+                    @endif
                     <div>
                         <span class="text-zinc-500">Reported By</span>
                         <p class="font-semibold text-zinc-900">{{ $item->user?->name ?? 'Member' }}</p>
@@ -201,7 +214,7 @@ new #[Layout('layouts.app')] #[Title('Item Details')] class extends Component
 
                             <flux:field>
                                 <flux:label>Ownership Details / Evidence</flux:label>
-                                <flux:textarea wire:model="ownership_details" rows="3" placeholder="e.g. Unique scratch, lock screen wallpaper, contents inside wallet..." required />
+                                <flux:textarea wire:model="ownership_details" rows="3" placeholder="Enter Ownership Details / Evidence" required />
                                 <flux:error name="ownership_details" />
                             </flux:field>
 

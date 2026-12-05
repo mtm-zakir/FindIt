@@ -121,7 +121,7 @@ new #[Layout('layouts.app')] #[Title('Create User')] class extends Component
                         <flux:label>Mobile Number</flux:label>
                         <flux:input
                             wire:model="phone"
-                            placeholder="0771234567"
+                            placeholder="Enter Mobile Number"
                             maxlength="10"
                             inputmode="numeric"
                             x-on:input="$el.value = $el.value.replace(/\D/g, '').slice(0, 10)"

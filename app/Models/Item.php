@@ -18,7 +18,9 @@ class Item extends Model
         'description',
         'date_occurred',
         'location',
+        'geo_location',
         'image_path',
+        'gallery_images',
         'status',
         'approved_at',
     ];
@@ -31,7 +33,21 @@ class Item extends Model
         return [
             'date_occurred' => 'date',
             'approved_at' => 'datetime',
+            'gallery_images' => 'array',
         ];
+    }
+
+    /**
+     * Get all attached image paths (primary image first, deduplicated).
+     *
+     * @return list<string>
+     */
+    public function allImagePaths(): array
+    {
+        return array_values(array_unique(array_filter(array_merge(
+            [$this->image_path],
+            $this->gallery_images ?? [],
+        ))));
     }
 
     /**

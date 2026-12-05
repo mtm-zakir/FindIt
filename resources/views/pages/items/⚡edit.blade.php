@@ -154,7 +154,7 @@ new #[Layout('layouts.app')] #[Title('Edit Item Report')] class extends Componen
             <div class="sm:col-span-2">
                 <flux:field>
                     <flux:label>Item Title</flux:label>
-                    <flux:input wire:model="title" required />
+                    <flux:input wire:model="title" placeholder="Enter Item Title" required />
                     <flux:error name="title" />
                 </flux:field>
             </div>
@@ -167,7 +167,7 @@ new #[Layout('layouts.app')] #[Title('Edit Item Report')] class extends Componen
 
             <flux:field>
                 <flux:label>Location</flux:label>
-                <flux:input wire:model="location" required />
+                <flux:input wire:model="location" placeholder="Enter Location" required />
                 <flux:error name="location" />
             </flux:field>
 
@@ -195,7 +195,7 @@ new #[Layout('layouts.app')] #[Title('Edit Item Report')] class extends Componen
             <div class="sm:col-span-2">
                 <flux:field>
                     <flux:label>Description</flux:label>
-                    <flux:textarea wire:model="description" rows="4" required />
+                    <flux:textarea wire:model="description" rows="4" placeholder="Enter Item Description" required />
                     <flux:error name="description" />
                 </flux:field>
             </div>

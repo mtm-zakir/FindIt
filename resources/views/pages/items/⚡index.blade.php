@@ -199,14 +199,25 @@ new #[Layout('layouts.app')] #[Title('Lost & Found Items')] class extends Compon
         </div>
 
         <div class="no-print flex flex-wrap items-center gap-1.5">
-            @can('Items-Create')
+            @can('Items-Report-Lost')
                 <a
-                    href="{{ route('items.create') }}"
+                    href="{{ route('items.report-lost') }}"
+                    wire:navigate
+                    class="btn-gradient-danger inline-flex h-8 items-center gap-1.5 px-3.5 text-[13px] font-bold shadow-xs"
+                >
+                    <flux:icon.magnifying-glass class="size-4" />
+                    <span>Report Lost</span>
+                </a>
+            @endcan
+
+            @can('Items-Report-Found')
+                <a
+                    href="{{ route('items.report-found') }}"
                     wire:navigate
                     class="global-button inline-flex h-8 items-center gap-1.5 px-3.5 text-[13px] font-bold shadow-xs"
                 >
                     <flux:icon.plus class="size-4" />
-                    <span>Report Item</span>
+                    <span>Report Found</span>
                 </a>
             @endcan
         </div>
