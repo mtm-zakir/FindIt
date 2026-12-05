@@ -27,8 +27,9 @@
                 <flux:menu.item
                     as="button"
                     type="submit"
+                    variant="danger"
                     icon="arrow-right-start-on-rectangle"
-                    class="w-full cursor-pointer"
+                    class="menu-item-danger w-full cursor-pointer"
                     data-test="logout-button"
                 >
                     {{ __('Log out') }}

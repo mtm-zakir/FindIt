@@ -23,8 +23,8 @@
     --color-zinc-900: #171717;
     --color-zinc-950: #0a0a0a;
 
-    --color-accent: var(--color-neutral-800);
-    --color-accent-content: var(--color-neutral-800);
+    --color-accent: #047857;
+    --color-accent-content: #047857;
     --color-accent-foreground: var(--color-white);
 }
 
@@ -500,6 +500,54 @@ select:focus[data-flux-control] {
 
 .swal2-icon {
     margin: 0 auto 1rem auto !important;
+}
+
+/* Sidebar active & hover theme overrides */
+[data-flux-sidebar-item][data-current],
+[data-flux-sidebar-item][data-current]:hover {
+    background: linear-gradient(135deg, rgba(4, 120, 87, 0.12), rgba(13, 148, 136, 0.12)) !important;
+    border-color: rgba(4, 120, 87, 0.25) !important;
+    color: #047857 !important;
+    font-weight: 600 !important;
+}
+
+[data-flux-sidebar-item]:not([data-current]):hover {
+    background-color: rgba(4, 120, 87, 0.07) !important;
+    color: #047857 !important;
+}
+
+/* Flux menu item (top bar dropdowns: notifications, settings, logout, etc.) hover theme overrides */
+[data-flux-menu-item][data-active],
+[data-flux-menu-item]:hover {
+    background-color: rgba(4, 120, 87, 0.08) !important;
+    color: #047857 !important;
+}
+
+[data-flux-menu-item][data-active] [data-flux-menu-item-icon],
+[data-flux-menu-item]:hover [data-flux-menu-item-icon] {
+    color: #047857 !important;
+}
+
+[data-flux-menu-item].menu-item-danger,
+[data-flux-menu-item].menu-item-danger [data-flux-menu-item-icon] {
+    color: #dc2626 !important;
+}
+
+[data-flux-menu-item].menu-item-danger[data-active],
+[data-flux-menu-item].menu-item-danger:hover {
+    background: linear-gradient(135deg, rgba(220, 38, 38, 0.1), rgba(185, 28, 28, 0.12)) !important;
+    color: #dc2626 !important;
+}
+
+[data-flux-menu-item].menu-item-danger[data-active] [data-flux-menu-item-icon],
+[data-flux-menu-item].menu-item-danger:hover [data-flux-menu-item-icon] {
+    color: #dc2626 !important;
+}
+
+@media (min-width: 1024px) {
+    body:has([data-flux-sidebar][data-flux-sidebar-collapsed-desktop]) footer.admin-footer {
+        left: 3.5rem !important;
+    }
 }
 
 @media print {

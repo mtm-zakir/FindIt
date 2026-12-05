@@ -89,18 +89,12 @@ new #[Layout('layouts.public')] #[Title('FindIt — Public Lost and Found Manage
     {{-- Top Public Navigation (Pinned Glass Blurred Bar) --}}
     <header class="sticky top-0 z-50 border-b border-slate-200/70 bg-white/70 backdrop-blur-xl shadow-2xs">
         <div class="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
-            <a href="{{ route('home') }}" class="flex items-center gap-2.5" wire:navigate>
-                <span class="flex size-9 items-center justify-center rounded-lg bg-[#047857] text-white shadow-sm">
-                    <svg class="size-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
-                    </svg>
-                </span>
-                <div>
-                    <span class="text-lg font-extrabold tracking-tight text-[#020F22] dark:text-white">FindIt</span>
-                    <span class="hidden sm:inline-block ml-1.5 rounded-full bg-teal-500/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-teal-700 dark:text-teal-300">
-                        Sri Lanka
-                    </span>
-                </div>
+            <a href="{{ route('home') }}" class="flex items-center" wire:navigate>
+                <img
+                    src="{{ asset('images/logo-wide.png') }}"
+                    alt="FindIt - Sri Lanka Lost & Found System"
+                    class="h-11 w-auto object-contain"
+                />
             </a>
 
             <nav class="hidden md:flex items-center gap-6 text-sm font-medium text-slate-600 dark:text-zinc-300">

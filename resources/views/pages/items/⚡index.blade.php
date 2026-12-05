@@ -383,7 +383,7 @@ new #[Layout('layouts.app')] #[Title('Lost & Found Items')] class extends Compon
                 </thead>
                 <tbody class="divide-y divide-zinc-100">
                     @forelse ($items as $item)
-                        <tr wire:key="item-row-{{ $item->id }}" class="transition hover:bg-zinc-50/70">
+                        <tr wire:key="item-row-{{ $item->id }}" class="transition hover:bg-emerald-50/60">
                             <td class="no-print px-2.5 py-1">
                                 <input type="checkbox" value="{{ $item->id }}" x-model="selected" class="template-checkbox" />
                             </td>

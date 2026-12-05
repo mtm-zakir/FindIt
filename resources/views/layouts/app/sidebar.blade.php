@@ -6,14 +6,14 @@
         @include('partials.head')
     </head>
     <body class="min-h-screen bg-slate-50/70 text-zinc-900">
-        <flux:sidebar sticky collapsible="mobile" class="border-e border-zinc-200 bg-white">
-            <flux:sidebar.header>
+        <flux:sidebar sticky collapsible class="border-e border-zinc-200 bg-white">
+            <flux:sidebar.header class="flex items-center justify-center px-1">
                 <x-app-logo :sidebar="true" href="{{ route('dashboard') }}" wire:navigate />
-                <flux:sidebar.collapse class="lg:hidden" />
             </flux:sidebar.header>
 
             <flux:sidebar.nav>
-                <flux:sidebar.group :heading="__('Platform')" class="grid">
+                <div class="flex flex-col gap-0.5">
+                    <div class="px-3 py-1.5 text-xs font-semibold uppercase tracking-wider text-zinc-400 leading-none truncate in-data-flux-sidebar-collapsed-desktop:hidden">{{ __('Platform') }}</div>
                     <flux:sidebar.item icon="home" :href="route('dashboard')" :current="request()->routeIs('dashboard')" wire:navigate>
                         {{ __('Dashboard') }}
                     </flux:sidebar.item>
@@ -21,10 +21,11 @@
                     <flux:sidebar.item icon="globe-alt" :href="route('home')" :current="request()->routeIs('home')" wire:navigate>
                         {{ __('Public Portal') }}
                     </flux:sidebar.item>
-                </flux:sidebar.group>
+                </div>
 
                 @if(auth()->user()->can('Items-Page') || auth()->user()->can('Claims-Page') || auth()->user()->can('Categories-Page'))
-                    <flux:sidebar.group :heading="__('Lost & Found')" class="grid">
+                    <div class="flex flex-col gap-0.5">
+                        <div class="px-3 py-1.5 text-xs font-semibold uppercase tracking-wider text-zinc-400 leading-none truncate in-data-flux-sidebar-collapsed-desktop:hidden">{{ __('Lost & Found') }}</div>
                         @can('Items-Page')
                             <flux:sidebar.item icon="archive-box" :href="route('items.index')" :current="request()->routeIs('items.index') || request()->routeIs('items.show') || request()->routeIs('items.edit')" wire:navigate>
                                 {{ __('All Items') }}
@@ -48,11 +49,12 @@
                                 {{ __('Categories') }}
                             </flux:sidebar.item>
                         @endcan
-                    </flux:sidebar.group>
+                    </div>
                 @endif
 
                 @if(auth()->user()->can('Users-Page') || auth()->user()->can('Roles-Page'))
-                    <flux:sidebar.group :heading="__('Access Control')" class="grid">
+                    <div class="flex flex-col gap-0.5">
+                        <div class="px-3 py-1.5 text-xs font-semibold uppercase tracking-wider text-zinc-400 leading-none truncate in-data-flux-sidebar-collapsed-desktop:hidden">{{ __('Access Control') }}</div>
                         @can('Users-Page')
                             <flux:sidebar.item icon="users" :href="route('users.index')" :current="request()->routeIs('users.*')" wire:navigate>
                                 {{ __('Users') }}
@@ -64,14 +66,15 @@
                                 {{ __('Roles') }}
                             </flux:sidebar.item>
                         @endcan
-                    </flux:sidebar.group>
+                    </div>
                 @endif
 
-                <flux:sidebar.group :heading="__('Account')" class="grid">
+                <div class="flex flex-col gap-0.5">
+                    <div class="px-3 py-1.5 text-xs font-semibold uppercase tracking-wider text-zinc-400 leading-none truncate in-data-flux-sidebar-collapsed-desktop:hidden">{{ __('Account') }}</div>
                     <flux:sidebar.item icon="cog-6-tooth" :href="route('profile.edit')" :current="request()->routeIs('profile.*') || request()->routeIs('user-password.*') || request()->routeIs('two-factor.*') || request()->routeIs('appearance.*')" wire:navigate>
                         {{ __('Settings') }}
                     </flux:sidebar.item>
-                </flux:sidebar.group>
+                </div>
             </flux:sidebar.nav>
 
             <flux:spacer />
@@ -87,8 +90,21 @@
             $userRoleName = auth()->user()->roles->first()?->name ?? 'User';
         @endphp
 
-        <flux:header class="no-print sticky top-0 z-30 border-b border-zinc-200/80 bg-white/90 px-4 backdrop-blur-md sm:px-6">
-            <flux:sidebar.toggle class="lg:hidden" icon="bars-2" inset="left" />
+        <flux:header class="no-print sticky top-0 z-30 border-b border-zinc-200/80 bg-white/90 !px-3 backdrop-blur-md">
+            <flux:sidebar.toggle class="lg:hidden mr-2" icon="bars-2" inset="left" />
+
+            <ui-sidebar-toggle data-flux-sidebar-collapse class="hidden lg:inline-flex mr-2.5 shrink-0">
+                <button
+                    type="button"
+                    title="{{ __('Toggle sidebar') }}"
+                    aria-label="{{ __('Toggle sidebar') }}"
+                    class="inline-flex items-center justify-center rounded-lg border border-zinc-200 bg-white p-1.5 text-zinc-700 shadow-2xs transition hover:border-emerald-200 hover:bg-emerald-50/80 hover:text-[#047857]"
+                >
+                    <svg class="size-4.5" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M7.5 3.75V16.25M3.4375 16.25H16.5625C17.08 16.25 17.5 15.83 17.5 15.3125V4.6875C17.5 4.17 17.08 3.75 16.5625 3.75H3.4375C2.92 3.75 2.5 4.17 2.5 4.6875V15.3125C2.5 15.83 2.92 16.25 3.4375 16.25Z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path>
+                    </svg>
+                </button>
+            </ui-sidebar-toggle>
 
             <div class="flex min-w-0 items-center gap-2 text-xs font-extrabold uppercase tracking-wide text-zinc-800 sm:text-sm">
                 <span class="truncate">{{ $title ?? 'Dashboard' }}</span>
@@ -107,7 +123,7 @@
                 <flux:dropdown position="bottom" align="end">
                     <button
                         type="button"
-                        class="relative inline-flex items-center justify-center rounded-lg border border-zinc-200 bg-white p-2 text-zinc-700 shadow-2xs transition hover:bg-zinc-100"
+                        class="relative inline-flex items-center justify-center rounded-lg border border-zinc-200 bg-white p-2 text-zinc-700 shadow-2xs transition hover:border-emerald-200 hover:bg-emerald-50/80 hover:text-[#047857]"
                         title="Notifications"
                     >
                         <flux:icon.bell class="size-4" />
@@ -135,7 +151,7 @@
                 <a
                     href="{{ route('profile.edit') }}"
                     wire:navigate
-                    class="inline-flex items-center justify-center rounded-lg border border-zinc-200 bg-white p-2 text-zinc-700 shadow-2xs transition hover:bg-zinc-100"
+                    class="inline-flex items-center justify-center rounded-lg border border-zinc-200 bg-white p-2 text-zinc-700 shadow-2xs transition hover:border-emerald-200 hover:bg-emerald-50/80 hover:text-[#047857]"
                     title="Settings"
                 >
                     <flux:icon.cog-6-tooth class="size-4" />
@@ -145,7 +161,7 @@
                 <flux:dropdown position="bottom" align="end">
                     <button
                         type="button"
-                        class="flex items-center gap-2 rounded-lg border border-zinc-200/80 bg-white px-2 py-1 text-left shadow-2xs transition hover:bg-zinc-50"
+                        class="flex items-center gap-2 rounded-lg border border-zinc-200/80 bg-white px-2 py-1 text-left shadow-2xs transition hover:border-emerald-200 hover:bg-emerald-50/80"
                     >
                         <flux:avatar
                             :name="auth()->user()->name"
@@ -185,8 +201,9 @@
                             <flux:menu.item
                                 as="button"
                                 type="submit"
+                                variant="danger"
                                 icon="arrow-right-start-on-rectangle"
-                                class="w-full cursor-pointer"
+                                class="menu-item-danger w-full cursor-pointer"
                                 data-test="logout-button"
                             >
                                 {{ __('Log out') }}
@@ -200,7 +217,7 @@
         {{ $slot }}
 
         {{-- Admin Panel Pinned Bottom Footer --}}
-        <footer class="no-print fixed right-0 bottom-0 left-0 z-30 flex h-7 items-center justify-center border-t border-zinc-200/80 bg-white/90 px-4 text-[11px] text-zinc-500 backdrop-blur-md lg:left-64">
+        <footer class="admin-footer no-print fixed right-0 bottom-0 left-0 z-30 flex h-7 items-center justify-center border-t border-zinc-200/80 bg-white/90 px-4 text-[11px] text-zinc-500 backdrop-blur-md lg:left-64">
             <span class="truncate text-center font-medium">&copy; {{ date('Y') }} <strong class="text-zinc-800">FindIt</strong> — Sri Lanka Lost &amp; Found System</span>
             <span class="hidden md:inline md:absolute md:right-4 font-medium text-zinc-500">Logged in as <strong class="text-[#047857]">{{ auth()->user()->name }}</strong> ({{ $userRoleName }})</span>
         </footer>

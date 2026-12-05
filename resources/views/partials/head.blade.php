@@ -6,7 +6,7 @@
 </title>
 
 <link rel="icon" href="/favicon.ico" sizes="any">
-<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 
 @fonts
@@ -36,7 +36,7 @@
                 text: payload?.text ?? '',
                 icon: 'success',
                 confirmButtonText: 'OK',
-                timer: payload?.timer ?? 2000,
+                timer: Math.max(payload?.timer ?? 3200, 3200),
                 timerProgressBar: true,
                 showConfirmButton: payload?.timer ? false : true,
             });
@@ -73,7 +73,9 @@
                 const lw = Livewire.find(componentId);
                 if (lw) {
                     lw.call(method, id).then(() => {
-                        Swal.close();
+                        if (Swal.isVisible() && Swal.getTitle()?.textContent === 'Deleting...') {
+                            Swal.close();
+                        }
                     });
                 }
             }
@@ -105,7 +107,9 @@
                 if (lw) {
                     const callPromise = ids ? lw.call(method, ids) : lw.call(method);
                     callPromise.then(() => {
-                        Swal.close();
+                        if (Swal.isVisible() && Swal.getTitle()?.textContent === 'Deleting...') {
+                            Swal.close();
+                        }
                     });
                 }
             }

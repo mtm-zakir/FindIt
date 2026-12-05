@@ -309,7 +309,7 @@ new #[Layout('layouts.app')] #[Title('Roles')] class extends Component
                 </thead>
                 <tbody class="divide-y divide-zinc-100 dark:divide-zinc-800">
                     @forelse ($roles as $role)
-                        <tr wire:key="role-row-{{ $role->id }}" class="transition hover:bg-zinc-50/70 dark:hover:bg-zinc-800/40">
+                        <tr wire:key="role-row-{{ $role->id }}" class="transition hover:bg-emerald-50/60">
                             <td class="no-print px-2.5 py-1">
                                 @if ($role->name !== 'Super Admin')
                                     <input

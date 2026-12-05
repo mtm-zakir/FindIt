@@ -221,7 +221,7 @@ new #[Layout('layouts.app')] #[Title('Categories')] class extends Component
                     </thead>
                     <tbody class="divide-y divide-zinc-100">
                         @forelse ($categories as $cat)
-                            <tr wire:key="cat-row-{{ $cat->id }}" class="transition hover:bg-zinc-50/70">
+                            <tr wire:key="cat-row-{{ $cat->id }}" class="transition hover:bg-emerald-50/60">
                                 <td class="px-3 py-1.5 font-semibold text-zinc-900">{{ $cat->name }}</td>
                                 <td class="px-3 py-1.5 font-mono text-xs text-zinc-500">{{ $cat->slug }}</td>
                                 <td class="px-3 py-1.5 text-sm font-semibold text-zinc-700">{{ $cat->items_count }}</td>

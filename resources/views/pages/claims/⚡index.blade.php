@@ -253,7 +253,7 @@ new #[Layout('layouts.app')] #[Title('Ownership Claims')] class extends Componen
                 </thead>
                 <tbody class="divide-y divide-zinc-100">
                     @forelse ($claims as $claim)
-                        <tr wire:key="claim-row-{{ $claim->id }}" class="transition hover:bg-zinc-50/70">
+                        <tr wire:key="claim-row-{{ $claim->id }}" class="transition hover:bg-emerald-50/60">
                             <td class="px-3 py-1.5 font-mono text-sm font-bold text-[#020F22]">
                                 {{ $claim->claim_reference }}
                             </td>
