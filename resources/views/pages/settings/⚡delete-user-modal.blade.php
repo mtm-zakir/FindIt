@@ -42,9 +42,10 @@ new class extends Component {
                 <flux:button variant="filled">{{ __('Cancel') }}</flux:button>
             </flux:modal.close>
 
-            <flux:button variant="danger" type="submit" data-test="confirm-delete-user-button">
-                {{ __('Delete account') }}
-            </flux:button>
+            <button type="submit" class="btn-gradient-danger inline-flex h-8 items-center gap-1.5 px-4 text-xs font-bold shadow-xs" data-test="confirm-delete-user-button">
+                <flux:icon.trash class="size-3.5" />
+                <span>{{ __('Delete account') }}</span>
+            </button>
         </div>
     </form>
 </flux:modal>

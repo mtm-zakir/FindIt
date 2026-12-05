@@ -271,39 +271,48 @@
 
         @if ($showLoginNotificationsModal)
             <script>
-                document.addEventListener('DOMContentLoaded', () => {
-                    const summaryLines = [];
-                    @if ($pendingApprovalsCount > 0)
-                        summaryLines.push('• <strong>{{ $pendingApprovalsCount }}</strong> Pending Found Item {{ Str::plural('Approval', $pendingApprovalsCount) }}');
-                    @endif
-                    @if ($pendingClaimsCount > 0)
-                        summaryLines.push('• <strong>{{ $pendingClaimsCount }}</strong> Pending Ownership {{ Str::plural('Claim', $pendingClaimsCount) }}');
-                    @endif
-                    @if ($unreadAlertsCount > 0)
-                        summaryLines.push('• <strong>{{ $unreadAlertsCount }}</strong> Unread Personal {{ Str::plural('Alert', $unreadAlertsCount) }}');
-                    @endif
+                (function () {
+                    const showPendingNotifModal = () => {
+                        if (typeof Swal === 'undefined') return;
+                        const summaryLines = [];
+                        @if ($pendingApprovalsCount > 0)
+                            summaryLines.push('• <strong>{{ $pendingApprovalsCount }}</strong> Pending Found Item {{ Str::plural('Approval', $pendingApprovalsCount) }}');
+                        @endif
+                        @if ($pendingClaimsCount > 0)
+                            summaryLines.push('• <strong>{{ $pendingClaimsCount }}</strong> Pending Ownership {{ Str::plural('Claim', $pendingClaimsCount) }}');
+                        @endif
+                        @if ($unreadAlertsCount > 0)
+                            summaryLines.push('• <strong>{{ $unreadAlertsCount }}</strong> Unread Personal {{ Str::plural('Alert', $unreadAlertsCount) }}');
+                        @endif
 
-                    Swal.fire({
-                        title: 'Pending Notifications ({{ $notificationCount }})',
-                        html: '<div class="text-left text-sm text-zinc-700 space-y-1.5 mt-2">' + summaryLines.join('<br>') + '</div>',
-                        icon: 'info',
-                        showCancelButton: true,
-                        confirmButtonText: 'View Notifications',
-                        cancelButtonText: 'Dismiss',
-                    }).then((result) => {
-                        fetch('{{ route('notifications.dismiss-login-modal') }}', {
-                            method: 'POST',
-                            headers: {
-                                'X-CSRF-TOKEN': '{{ csrf_token() }}',
-                                'Accept': 'application/json',
-                            },
-                        }).catch(() => {});
+                        Swal.fire({
+                            title: 'Pending Notifications ({{ $notificationCount }})',
+                            html: '<div class="text-left text-sm text-zinc-700 space-y-1.5 mt-2">' + summaryLines.join('<br>') + '</div>',
+                            icon: 'info',
+                            showCancelButton: true,
+                            confirmButtonText: 'View Notifications',
+                            cancelButtonText: 'Dismiss',
+                        }).then((result) => {
+                            fetch('{{ route('notifications.dismiss-login-modal') }}', {
+                                method: 'POST',
+                                headers: {
+                                    'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                                    'Accept': 'application/json',
+                                },
+                            }).catch(() => {});
 
-                        if (result.isConfirmed) {
-                            window.Livewire ? Livewire.navigate('{{ route('notifications.index') }}') : (window.location.href = '{{ route('notifications.index') }}');
-                        }
-                    });
-                });
+                            if (result.isConfirmed) {
+                                window.Livewire ? Livewire.navigate('{{ route('notifications.index') }}') : (window.location.href = '{{ route('notifications.index') }}');
+                            }
+                        });
+                    };
+
+                    if (document.readyState === 'loading') {
+                        document.addEventListener('DOMContentLoaded', showPendingNotifModal, { once: true });
+                    } else {
+                        showPendingNotifModal();
+                    }
+                })();
             </script>
         @endif
     </body>

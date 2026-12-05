@@ -270,12 +270,6 @@ new #[Layout('layouts.public')] #[Title('FindIt — Public Lost and Found Manage
                                                 alt="{{ $latest->title }}"
                                                 class="h-full w-full object-cover transition duration-300 group-hover:scale-105"
                                             />
-                                        @elseif ($latest->image_path)
-                                            <img
-                                                src="{{ route('items.image', $latest) }}"
-                                                alt="{{ $latest->title }}"
-                                                class="h-full w-full object-cover blur-md scale-110 opacity-75"
-                                            />
                                         @else
                                             <div class="flex h-full w-full flex-col items-center justify-center gap-1 text-slate-400 {{ auth()->guest() ? 'blur-xs opacity-75' : '' }}">
                                                 <svg class="size-8" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">

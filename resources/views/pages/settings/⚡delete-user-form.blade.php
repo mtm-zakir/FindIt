@@ -11,9 +11,10 @@ new class extends Component {}; ?>
     </div>
 
     <flux:modal.trigger name="confirm-user-deletion">
-        <flux:button variant="danger" data-test="delete-user-button">
-            {{ __('Delete account') }}
-        </flux:button>
+        <button type="button" class="btn-gradient-danger inline-flex h-8 items-center gap-1.5 px-4 text-xs font-bold shadow-xs" data-test="delete-user-button">
+            <flux:icon.trash class="size-3.5" />
+            <span>{{ __('Delete account') }}</span>
+        </button>
     </flux:modal.trigger>
 
     <livewire:pages::settings.delete-user-modal />
