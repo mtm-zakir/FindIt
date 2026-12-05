@@ -8,7 +8,6 @@
 /yarn-error.log*
 
 # Laravel specific
-/bootstrap/cache/
 /storage/app/*
 /storage/framework/cache/*
 /storage/framework/sessions/*
