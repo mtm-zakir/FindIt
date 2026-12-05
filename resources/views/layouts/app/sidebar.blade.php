@@ -6,7 +6,7 @@
         @include('partials.head')
     </head>
     <body class="min-h-screen bg-slate-50/70 text-zinc-900">
-        <flux:sidebar sticky collapsible class="border-e border-zinc-200 bg-white">
+        <flux:sidebar sticky collapsible class="!p-2 border-e border-zinc-200 bg-white">
             <flux:sidebar.header class="flex items-center justify-center px-1">
                 <x-app-logo :sidebar="true" href="{{ route('dashboard') }}" wire:navigate />
             </flux:sidebar.header>
