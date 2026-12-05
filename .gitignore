@@ -125,6 +125,7 @@ jspm_packages/
 tmp/
 temp/
 /Template
+/Template2
 
 # Database backups
 /database/backups/

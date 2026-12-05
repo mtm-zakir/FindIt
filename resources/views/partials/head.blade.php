@@ -12,4 +12,103 @@
 @fonts
 
 @vite(['resources/css/app.css', 'resources/js/app.js'])
+<script>
+    try {
+        localStorage.setItem('flux.appearance', 'light');
+        document.documentElement.classList.remove('dark');
+    } catch (e) {}
+</script>
 @fluxAppearance
+<script>
+    document.documentElement.classList.remove('dark');
+    document.addEventListener('livewire:navigated', () => {
+        document.documentElement.classList.remove('dark');
+    });
+</script>
+
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script>
+    document.addEventListener('livewire:init', () => {
+        Livewire.on('swal:success', (data) => {
+            const payload = Array.isArray(data) ? data[0] : data;
+            Swal.fire({
+                title: payload?.title ?? 'Success!',
+                text: payload?.text ?? '',
+                icon: 'success',
+                confirmButtonText: 'OK',
+                timer: payload?.timer ?? 2000,
+                timerProgressBar: true,
+                showConfirmButton: payload?.timer ? false : true,
+            });
+        });
+
+        Livewire.on('swal:error', (data) => {
+            const payload = Array.isArray(data) ? data[0] : data;
+            Swal.fire({
+                title: payload?.title ?? 'Error!',
+                text: payload?.text ?? 'Something went wrong.',
+                icon: 'error',
+                confirmButtonText: 'OK',
+            });
+        });
+    });
+
+    window.confirmDeleteAction = function (componentId, method, id, title = 'Are you sure?', text = "You won't be able to revert this!") {
+        Swal.fire({
+            title: title,
+            text: text,
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonText: 'Yes, Delete it!',
+            cancelButtonText: 'Cancel',
+        }).then((result) => {
+            if (result.isConfirmed) {
+                Swal.fire({
+                    title: 'Deleting...',
+                    html: '<div class="flex flex-col items-center justify-center pt-3 pb-1"><div class="system-loader-sm"></div><p class="text-xs font-semibold uppercase tracking-wider mt-3">Please wait...</p></div>',
+                    showConfirmButton: false,
+                    allowOutsideClick: false,
+                });
+
+                const lw = Livewire.find(componentId);
+                if (lw) {
+                    lw.call(method, id).then(() => {
+                        Swal.close();
+                    });
+                }
+            }
+        });
+    };
+
+    window.confirmBulkDeleteAction = function (componentId, method, countOrIds, label = 'items') {
+        const ids = Array.isArray(countOrIds) ? countOrIds : null;
+        const count = ids ? ids.length : countOrIds;
+        if (count <= 0) return;
+
+        Swal.fire({
+            title: 'Delete Selected?',
+            text: `Are you sure you want to delete ${count} selected ${label}?`,
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonText: 'Yes, Delete Selected!',
+            cancelButtonText: 'Cancel',
+        }).then((result) => {
+            if (result.isConfirmed) {
+                Swal.fire({
+                    title: 'Deleting...',
+                    html: '<div class="flex flex-col items-center justify-center pt-3 pb-1"><div class="system-loader-sm"></div><p class="text-xs font-semibold uppercase tracking-wider mt-3">Please wait...</p></div>',
+                    showConfirmButton: false,
+                    allowOutsideClick: false,
+                });
+
+                const lw = Livewire.find(componentId);
+                if (lw) {
+                    const callPromise = ids ? lw.call(method, ids) : lw.call(method);
+                    callPromise.then(() => {
+                        Swal.close();
+                    });
+                }
+            }
+        });
+    };
+</script>
