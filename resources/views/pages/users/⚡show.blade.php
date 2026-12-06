@@ -133,6 +133,22 @@ new #[Layout('layouts.app')] #[Title('View User')] class extends Component
                         <span class="text-xs font-medium text-zinc-900 sm:text-sm">{{ $user->phone ?: 'N/A' }}</span>
                     </div>
 
+                    @if ($user->address)
+                        <div class="flex items-start gap-3 sm:pr-24">
+                            <span class="w-36 shrink-0 text-left text-xs font-semibold text-zinc-500 sm:w-40 sm:text-sm">Address</span>
+                            <span class="w-4 shrink-0 text-center text-xs font-semibold text-zinc-400 sm:text-sm">:</span>
+                            <span class="text-xs font-medium text-zinc-900 sm:text-sm">{{ $user->address }}</span>
+                        </div>
+                    @endif
+
+                    @if ($user->geo_location)
+                        <div class="flex items-start gap-3 sm:pr-24">
+                            <span class="w-36 shrink-0 text-left text-xs font-semibold text-zinc-500 sm:w-40 sm:text-sm">GPS Geo-Location</span>
+                            <span class="w-4 shrink-0 text-center text-xs font-semibold text-zinc-400 sm:text-sm">:</span>
+                            <x-geo-location-link :location="$user->geo_location" :title="$user->name . ' — User GPS'" class="text-xs sm:text-sm" />
+                        </div>
+                    @endif
+
                     <div class="flex items-start gap-3 sm:pr-24">
                         <span class="w-36 shrink-0 text-left text-xs font-semibold text-zinc-500 sm:w-40 sm:text-sm">Roles</span>
                         <span class="w-4 shrink-0 text-center text-xs font-semibold text-zinc-400 sm:text-sm">:</span>

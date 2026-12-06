@@ -470,9 +470,11 @@ new #[Layout('layouts.public')] #[Title('FindIt — Public Lost and Found Manage
         @else
             <div class="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
                 @foreach ($items as $item)
-                    <article
+                    <a
                         wire:key="public-item-{{ $item->id }}"
-                        class="flex flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs transition hover:shadow-md dark:border-zinc-800 dark:bg-zinc-900"
+                        href="{{ auth()->check() ? (auth()->user()->isAdmin() ? route('items.show', $item) : route('portal.items.show', $item)) : route('login') }}"
+                        wire:navigate
+                        class="group flex flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs transition hover:-translate-y-0.5 hover:border-emerald-300 hover:shadow-md dark:border-zinc-800 dark:bg-zinc-900"
                     >
                         {{-- Thumbnail Area (Blurred for Guests) --}}
                         <div class="relative h-44 w-full overflow-hidden bg-gradient-to-br from-slate-200 via-slate-100 to-teal-100">
@@ -551,24 +553,17 @@ new #[Layout('layouts.public')] #[Title('FindIt — Public Lost and Found Manage
                                     <span class="text-[11px] text-slate-500 dark:text-zinc-400">
                                         Reported by {{ $item->user?->name ?? 'Member' }}
                                     </span>
-                                    <a
-                                        href="{{ auth()->user()->isAdmin() ? route('items.show', $item) : route('portal.items.show', $item) }}"
-                                        wire:navigate
-                                        class="text-xs font-semibold text-[#020F22] hover:underline dark:text-teal-400"
-                                    >
+                                    <span class="text-xs font-semibold text-[#020F22] group-hover:text-[#047857] group-hover:underline dark:text-teal-400">
                                         View Full Details →
-                                    </a>
+                                    </span>
                                 @else
-                                    <a
-                                        href="{{ route('login') }}"
-                                        class="w-full text-center rounded-md bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-800 transition hover:bg-slate-200 dark:bg-zinc-800 dark:text-zinc-100 dark:hover:bg-zinc-700"
-                                    >
+                                    <span class="w-full text-center rounded-md bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-800 transition group-hover:bg-slate-200 dark:bg-zinc-800 dark:text-zinc-100 dark:group-hover:bg-zinc-700">
                                         Log in to View Full Details
-                                    </a>
+                                    </span>
                                 @endauth
                             </div>
                         </div>
-                    </article>
+                    </a>
                 @endforeach
             </div>
 

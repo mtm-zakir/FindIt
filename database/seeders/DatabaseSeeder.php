@@ -17,7 +17,7 @@ class DatabaseSeeder extends Seeder
             SuperAdminSeeder::class,
             UserSeeder::class,
             CategorySeeder::class,
-            ItemSeeder::class,
+            //ItemSeeder::class,
         ]);
     }
 }

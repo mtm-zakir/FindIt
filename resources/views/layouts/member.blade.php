@@ -264,5 +264,6 @@
                 })();
             </script>
         @endif
+        <x-geo-map-modal />
     </body>
 </html>

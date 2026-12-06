@@ -237,7 +237,9 @@ new #[Layout('layouts.app')] #[Title('Item Details')] class extends Component
                     @if ($item->geo_location)
                         <div>
                             <span class="text-zinc-500">GPS Geo-Location</span>
-                            <p class="font-semibold text-[#047857]">{{ $item->geo_location }}</p>
+                            <div class="mt-0.5">
+                                <x-geo-location-link :location="$item->geo_location" :title="$item->title . ' — Item GPS'" />
+                            </div>
                         </div>
                     @endif
                     <div>
@@ -281,7 +283,10 @@ new #[Layout('layouts.app')] #[Title('Item Details')] class extends Component
                                     <p class="mt-0.5 text-[11px] text-zinc-600"><span class="font-semibold text-zinc-700">Address:</span> {{ $item->user->address }}</p>
                                 @endif
                                 @if ($item->user->geo_location)
-                                    <p class="mt-0.5 text-[11px] text-[#047857]"><span class="font-semibold">GPS:</span> {{ $item->user->geo_location }}</p>
+                                    <div class="mt-0.5 text-[11px]">
+                                        <span class="font-semibold text-zinc-700">GPS:</span>
+                                        <x-geo-location-link :location="$item->user->geo_location" :title="$item->user->name . ' — Reporter GPS'" />
+                                    </div>
                                 @endif
                             </div>
                         </div>

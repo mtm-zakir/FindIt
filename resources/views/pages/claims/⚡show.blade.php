@@ -168,9 +168,17 @@ new #[Layout('layouts.app')] #[Title('View Claim')] class extends Component
                         <span class="w-40 shrink-0 text-xs font-semibold text-zinc-500 sm:text-sm">Item</span>
                         <span class="w-4 shrink-0 text-center text-xs font-semibold text-zinc-400">:</span>
                         @if ($claim->item)
-                            <a href="{{ route('items.show', $claim->item) }}" wire:navigate class="text-xs font-semibold text-zinc-900 hover:text-[#047857] hover:underline sm:text-sm">
-                                {{ $claim->item->title }}
-                            </a>
+                            <div class="space-y-1">
+                                <a href="{{ route('items.show', $claim->item) }}" wire:navigate class="text-xs font-semibold text-zinc-900 hover:text-[#047857] hover:underline sm:text-sm">
+                                    {{ $claim->item->title }}
+                                </a>
+                                @if ($claim->item->geo_location)
+                                    <div class="text-xs">
+                                        <span class="font-semibold text-zinc-700">Item GPS:</span>
+                                        <x-geo-location-link :location="$claim->item->geo_location" :title="$claim->item->title . ' — Item GPS'" />
+                                    </div>
+                                @endif
+                            </div>
                         @else
                             <span class="text-xs text-zinc-400 sm:text-sm">Deleted Item</span>
                         @endif
@@ -189,7 +197,10 @@ new #[Layout('layouts.app')] #[Title('View Claim')] class extends Component
                                     <p class="text-xs text-zinc-600"><span class="font-semibold text-zinc-700">Address:</span> {{ $claim->item->user->address }}</p>
                                 @endif
                                 @if ($claim->item->user->geo_location)
-                                    <p class="text-xs font-medium text-[#047857]"><span class="font-semibold">GPS:</span> {{ $claim->item->user->geo_location }}</p>
+                                    <div class="text-xs">
+                                        <span class="font-semibold text-zinc-700">GPS:</span>
+                                        <x-geo-location-link :location="$claim->item->user->geo_location" :title="$claim->item->user->name . ' — Reporter GPS'" />
+                                    </div>
                                 @endif
                             </div>
                         </div>
@@ -221,7 +232,7 @@ new #[Layout('layouts.app')] #[Title('View Claim')] class extends Component
                         <div class="flex items-start gap-3">
                             <span class="w-40 shrink-0 text-xs font-semibold text-zinc-500 sm:text-sm">Claimant GPS</span>
                             <span class="w-4 shrink-0 text-center text-xs font-semibold text-zinc-400">:</span>
-                            <span class="text-xs font-medium text-[#047857] sm:text-sm">{{ $claim->user->geo_location }}</span>
+                            <x-geo-location-link :location="$claim->user->geo_location" :title="($claim->user?->name ?? 'Claimant') . ' — Claimant GPS'" class="text-xs sm:text-sm" />
                         </div>
                     @endif
 
