@@ -21,10 +21,6 @@
                     <flux:sidebar.item icon="bell" :href="route('notifications.index')" :current="request()->routeIs('notifications.*')" wire:navigate>
                         {{ __('Notifications') }}
                     </flux:sidebar.item>
-
-                    <flux:sidebar.item icon="globe-alt" :href="route('home')" :current="request()->routeIs('home')" target="_blank" rel="noopener noreferrer">
-                        {{ __('Public Portal') }}
-                    </flux:sidebar.item>
                 </div>
 
                 @if(auth()->user()->can('Items-Page') || auth()->user()->can('Items-Report-Lost') || auth()->user()->can('Items-Report-Found') || auth()->user()->can('Claims-Page') || auth()->user()->can('Categories-Page'))
@@ -139,6 +135,18 @@
                     <span class="text-xs font-extrabold uppercase text-zinc-800">{{ $systemName }}</span>
                     <span class="text-[11px] font-bold text-[#047857]">Welcome 👋</span>
                 </div>
+
+                {{-- Website Button --}}
+                <a
+                    href="{{ route('home') }}"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-zinc-700 shadow-2xs transition hover:border-emerald-200 hover:bg-emerald-50/80 hover:text-[#047857]"
+                    title="Open Public Website"
+                >
+                    <flux:icon.globe-alt class="size-4" />
+                    <span class="hidden sm:inline">Website</span>
+                </a>
 
                 {{-- Notifications Bell Dropdown --}}
                 <flux:dropdown position="bottom" align="end">
