@@ -9,12 +9,14 @@ test('guests are redirected to the login page', function () {
     $response->assertRedirect(route('login'));
 });
 
-test('authenticated users can visit the dashboard', function () {
-    $user = User::factory()->create();
+test('non-admin users are redirected from admin dashboard to member portal', function () {
+    $this->seed(DatabaseSeeder::class);
+
+    $user = User::query()->where('email', 'user@findit.lk')->firstOrFail();
     $this->actingAs($user);
 
-    $response = $this->get(route('dashboard'));
-    $response->assertOk();
+    $this->get(route('dashboard'))->assertRedirect(route('portal.dashboard'));
+    $this->get(route('portal.dashboard'))->assertOk()->assertSee('Member Workspace');
 });
 
 test('dashboard displays live database counts rather than hardcoded values', function () {

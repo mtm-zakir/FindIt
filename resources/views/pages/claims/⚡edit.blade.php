@@ -39,7 +39,7 @@ new #[Layout('layouts.app')] #[Title('Edit Claim')] class extends Component
             abort(403);
         }
 
-        $isReviewer = auth()->user()->can('Claims-Review');
+        $isReviewer = auth()->user()->can('Claims-Approval');
 
         $rules = [
             'ownership_details' => ['required', 'string', 'min:10', 'max:2000'],
@@ -131,7 +131,7 @@ new #[Layout('layouts.app')] #[Title('Edit Claim')] class extends Component
                     <flux:error name="ownership_details" />
                 </flux:field>
 
-                @can('Claims-Review')
+                @can('Claims-Approval')
                     <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                         <flux:field>
                             <flux:label>Claim Status <span class="text-rose-500">*</span></flux:label>

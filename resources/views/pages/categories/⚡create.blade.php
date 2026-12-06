@@ -13,12 +13,12 @@ new #[Layout('layouts.app')] #[Title('Create Category')] class extends Component
 
     public function mount(): void
     {
-        $this->authorize('Categories-Manage');
+        $this->authorize('Categories-Create');
     }
 
     public function save(): void
     {
-        $this->authorize('Categories-Manage');
+        $this->authorize('Categories-Create');
 
         $validated = $this->validate([
             'name' => ['required', 'string', 'max:100', Rule::unique(Category::class, 'name')],

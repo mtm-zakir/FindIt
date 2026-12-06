@@ -67,7 +67,7 @@ new #[Layout('layouts.app')] #[Title('Categories')] class extends Component
 
     public function deleteCategory(int $id): void
     {
-        $this->authorize('Categories-Manage');
+        $this->authorize('Categories-Delete');
 
         $category = Category::query()->withCount('items')->findOrFail($id);
 
@@ -92,7 +92,7 @@ new #[Layout('layouts.app')] #[Title('Categories')] class extends Component
 
     public function bulkDelete(array $ids = []): void
     {
-        $this->authorize('Categories-Manage');
+        $this->authorize('Categories-Delete');
 
         $sourceIds = $ids !== [] ? $ids : $this->selectedIds;
         $cleanIds = collect($sourceIds)
@@ -181,7 +181,7 @@ new #[Layout('layouts.app')] #[Title('Categories')] class extends Component
         </div>
 
         <div class="no-print flex flex-wrap items-center gap-1.5">
-            @can('Categories-Manage')
+            @can('Categories-Create')
                 <a
                     href="{{ route('categories.create') }}"
                     wire:navigate
@@ -267,7 +267,7 @@ new #[Layout('layouts.app')] #[Title('Categories')] class extends Component
                 @endif
             </div>
 
-            @can('Categories-Manage')
+            @can('Categories-Delete')
                 <button
                     type="button"
                     x-cloak
@@ -356,16 +356,18 @@ new #[Layout('layouts.app')] #[Title('Categories')] class extends Component
                             </td>
                             <td class="no-print px-2.5 py-1 text-right">
                                 <div class="inline-flex items-center justify-end gap-0.5">
-                                    <a
-                                        href="{{ route('categories.show', $category) }}"
-                                        wire:navigate
-                                        class="rounded-md p-1.5 text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900"
-                                        title="View Category"
-                                    >
-                                        <flux:icon.eye class="size-4" />
-                                    </a>
+                                    @can('Categories-View')
+                                        <a
+                                            href="{{ route('categories.show', $category) }}"
+                                            wire:navigate
+                                            class="rounded-md p-1.5 text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900"
+                                            title="View Category"
+                                        >
+                                            <flux:icon.eye class="size-4" />
+                                        </a>
+                                    @endcan
 
-                                    @can('Categories-Manage')
+                                    @can('Categories-Edit')
                                         <a
                                             href="{{ route('categories.edit', $category) }}"
                                             wire:navigate
@@ -374,7 +376,9 @@ new #[Layout('layouts.app')] #[Title('Categories')] class extends Component
                                         >
                                             <flux:icon.pencil-square class="size-4" />
                                         </a>
+                                    @endcan
 
+                                    @can('Categories-Delete')
                                         <button
                                             type="button"
                                             onclick="confirmDeleteAction('{{ $this->getId() }}', 'deleteCategory', {{ $category->id }}, 'Are you sure?', 'This category will be permanently deleted.')"

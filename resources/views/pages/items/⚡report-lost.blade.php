@@ -34,7 +34,7 @@ new #[Layout('layouts.app')] #[Title('Report Lost Item')] class extends Componen
 
     public function mount(): void
     {
-        $this->authorize('Items-Report-Lost');
+        $this->authorize('Report-Lost-Page');
         $this->date_occurred = now()->toDateString();
         $this->category_id = (string) (Category::query()->value('id') ?? '');
     }
@@ -60,7 +60,7 @@ new #[Layout('layouts.app')] #[Title('Report Lost Item')] class extends Componen
 
     public function save(): void
     {
-        $this->authorize('Items-Report-Lost');
+        $this->authorize('Report-Lost-Page');
 
         $validated = $this->validate([
             'title' => ['required', 'string', 'max:255'],

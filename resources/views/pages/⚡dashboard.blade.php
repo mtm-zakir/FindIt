@@ -17,6 +17,17 @@ new #[Layout('layouts.app')] #[Title('Dashboard')] class extends Component
 
     public string $itemSearch = '';
 
+    public function mount(): void
+    {
+        if (! auth()->user()->isAdmin()) {
+            $this->redirectRoute('portal.dashboard');
+
+            return;
+        }
+
+        $this->authorize('Dashboard-Page');
+    }
+
     public function approveItem(int $itemId): void
     {
         $this->authorize('Items-Approve');

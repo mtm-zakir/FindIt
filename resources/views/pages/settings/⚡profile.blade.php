@@ -20,16 +20,23 @@ new #[Layout('layouts.app')] #[Title('Profile Settings')] class extends Componen
 
     public string $phone = '';
 
+    public string $address = '';
+
+    public string $geo_location = '';
+
     public $avatarUpload = null;
 
     public bool $removeExistingAvatar = false;
 
     public function mount(): void
     {
+        $this->authorize('Settings-Profile');
         $user = Auth::user();
         $this->name = $user->name;
         $this->email = $user->email;
         $this->phone = $user->phone ?? '';
+        $this->address = $user->address ?? '';
+        $this->geo_location = $user->geo_location ?? '';
     }
 
     public function removeAvatar(): void
@@ -41,6 +48,7 @@ new #[Layout('layouts.app')] #[Title('Profile Settings')] class extends Componen
 
     public function updateProfileInformation(): void
     {
+        $this->authorize('Settings-Profile');
         $user = Auth::user();
 
         if (config('fortify.lowercase_usernames')) {
@@ -50,6 +58,8 @@ new #[Layout('layouts.app')] #[Title('Profile Settings')] class extends Componen
         $validated = $this->validate([
             ...$this->profileRules($user->id),
             'phone' => ['nullable', 'string', 'regex:/^0\d{9}$/', Rule::unique('users', 'phone')->ignore($user->id)],
+            'address' => ['nullable', 'string', 'max:500'],
+            'geo_location' => ['nullable', 'string', 'max:255'],
             'avatarUpload' => ['nullable', 'image', 'max:2048'],
         ], [
             'phone.regex' => 'The mobile number must start with 0 and contain exactly 10 digits (e.g. 0771234567).',
@@ -59,6 +69,8 @@ new #[Layout('layouts.app')] #[Title('Profile Settings')] class extends Componen
             'name' => $validated['name'],
             'email' => $validated['email'],
             'phone' => $validated['phone'] ?: null,
+            'address' => $validated['address'] ?: null,
+            'geo_location' => $validated['geo_location'] ?: null,
         ]);
 
         if ($user->isDirty('email')) {
@@ -182,6 +194,58 @@ new #[Layout('layouts.app')] #[Title('Profile Settings')] class extends Componen
                     />
                     <flux:error name="phone" />
                 </flux:field>
+
+                <flux:field>
+                    <flux:label>Address <span class="text-zinc-400">(Optional)</span></flux:label>
+                    <flux:input wire:model="address" placeholder="Enter Street / City Address" />
+                    <flux:error name="address" />
+                </flux:field>
+
+                <div
+                    class="sm:col-span-2"
+                    x-data="{
+                        locating: false,
+                        geoError: '',
+                        async fetchLocation() {
+                            this.geoError = '';
+                            if (!navigator.geolocation) { this.geoError = 'Geolocation not supported.'; return; }
+                            this.locating = true;
+                            navigator.geolocation.getCurrentPosition(
+                                async (pos) => {
+                                    const lat = pos.coords.latitude.toFixed(5);
+                                    const lon = pos.coords.longitude.toFixed(5);
+                                    let resolved = `${lat}, ${lon}`;
+                                    try {
+                                        const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lon}`);
+                                        if (res.ok) {
+                                            const d = await res.json();
+                                            const a = d.address || {};
+                                            const parts = [a.suburb || a.neighbourhood || a.village || a.town, a.city || a.county].filter(Boolean);
+                                            if (parts.length > 0) resolved = `${[...new Set(parts)].join(', ')} (${lat}, ${lon})`;
+                                        }
+                                    } catch (e) {}
+                                    $wire.set('geo_location', resolved);
+                                    this.locating = false;
+                                },
+                                () => { this.locating = false; this.geoError = 'Unable to fetch GPS location.'; },
+                                { enableHighAccuracy: true, timeout: 10000 }
+                            );
+                        }
+                    }"
+                >
+                    <flux:field>
+                        <div class="flex items-center justify-between gap-2">
+                            <flux:label>GPS Geo-Location <span class="text-zinc-400">(Optional)</span></flux:label>
+                            <button type="button" @click="fetchLocation()" :disabled="locating" class="inline-flex items-center gap-1 rounded-md border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-[#047857] hover:bg-emerald-100">
+                                <flux:icon.map-pin class="size-3.5" />
+                                <span x-text="locating ? 'Fetching GPS...' : 'Fetch Current Location'"></span>
+                            </button>
+                        </div>
+                        <flux:input wire:model="geo_location" placeholder="Enter GPS Geo-Location or click Fetch Current Location" />
+                        <flux:error name="geo_location" />
+                        <p x-show="geoError" x-cloak x-text="geoError" class="mt-1 text-[11px] text-rose-600"></p>
+                    </flux:field>
+                </div>
             </div>
 
             {{-- Fixed Bottom Action Bar --}}

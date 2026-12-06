@@ -1,6 +1,6 @@
 <?php
 
-use Illuminate\Support\Str;
+use App\Concerns\ManagesRolePermissions;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
@@ -11,6 +11,8 @@ use Spatie\Permission\PermissionRegistrar;
 
 new #[Layout('layouts.app')] #[Title('Edit Role')] class extends Component
 {
+    use ManagesRolePermissions;
+
     public Role $role;
 
     public string $name = '';
@@ -27,34 +29,6 @@ new #[Layout('layouts.app')] #[Title('Edit Role')] class extends Component
         $this->role = $role;
         $this->name = $role->name;
         $this->selectedPermissions = $role->permissions()->pluck('id')->map(fn ($id): int => (int) $id)->all();
-    }
-
-    public function selectAllPermissions(): void
-    {
-        $this->selectedPermissions = Permission::query()->pluck('id')->map(fn ($id): int => (int) $id)->all();
-    }
-
-    public function clearAllPermissions(): void
-    {
-        $this->selectedPermissions = [];
-    }
-
-    public function toggleModule(string $module): void
-    {
-        $moduleIds = Permission::query()
-            ->where('name', 'like', $module.'-%')
-            ->pluck('id')
-            ->map(fn ($id): int => (int) $id)
-            ->all();
-
-        $current = array_map('intval', $this->selectedPermissions);
-        $allSelected = count(array_intersect($moduleIds, $current)) === count($moduleIds);
-
-        if ($allSelected) {
-            $this->selectedPermissions = array_values(array_diff($current, $moduleIds));
-        } else {
-            $this->selectedPermissions = array_values(array_unique(array_merge($current, $moduleIds)));
-        }
     }
 
     public function save(): void
@@ -87,16 +61,7 @@ new #[Layout('layouts.app')] #[Title('Edit Role')] class extends Component
 
     public function with(): array
     {
-        $permissions = Permission::query()
-            ->when($this->permissionSearch !== '', fn ($q) => $q->where('name', 'like', '%'.$this->permissionSearch.'%'))
-            ->orderBy('name')
-            ->get()
-            ->groupBy(fn (Permission $permission): string => Str::before($permission->name, '-'));
-
-        return [
-            'groupedPermissions' => $permissions,
-            'totalPermissionCount' => Permission::query()->count(),
-        ];
+        return $this->rolePermissionViewData();
     }
 };
 ?>
@@ -184,7 +149,7 @@ new #[Layout('layouts.app')] #[Title('Edit Role')] class extends Component
                                     wire:click="toggleModule('{{ $module }}')"
                                     class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-zinc-900 hover:text-teal-700"
                                 >
-                                    <span>{{ $module }} Module</span>
+                                    <span>{{ $module === 'Portal' ? 'User Portal' : $module }} Module</span>
                                     <span class="text-[11px] font-semibold text-teal-700">(Toggle All)</span>
                                 </button>
                                 <span class="text-xs text-zinc-500">{{ $perms->count() }} permissions</span>

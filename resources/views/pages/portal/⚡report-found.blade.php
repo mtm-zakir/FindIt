@@ -1,0 +1,278 @@
+<?php
+
+use App\Models\Category;
+use App\Models\Item;
+use Illuminate\Validation\Rule;
+use Livewire\Attributes\Layout;
+use Livewire\Attributes\Title;
+use Livewire\Component;
+use Livewire\WithFileUploads;
+
+new #[Layout('layouts.member')] #[Title('Report Found Item')] class extends Component
+{
+    use WithFileUploads;
+
+    public string $title = '';
+
+    public string $category_id = '';
+
+    public string $description = '';
+
+    public string $date_occurred = '';
+
+    public string $location = '';
+
+    public string $geo_location = '';
+
+    /** @var array<int, mixed> */
+    public array $photos = [];
+
+    /** @var array<int, mixed> */
+    public array $newPhotos = [];
+
+    public function mount(): void
+    {
+        $this->authorize('Portal-Report-Found');
+        $this->date_occurred = now()->toDateString();
+        $this->category_id = (string) (Category::query()->value('id') ?? '');
+    }
+
+    public function updatedNewPhotos(): void
+    {
+        if ($this->newPhotos !== []) {
+            $this->photos = array_slice(array_merge($this->photos, $this->newPhotos), 0, 10);
+            $this->newPhotos = [];
+            $this->resetValidation(['photos', 'photos.*', 'newPhotos']);
+        }
+    }
+
+    public function removePhoto(int $index): void
+    {
+        if (array_key_exists($index, $this->photos)) {
+            unset($this->photos[$index]);
+            $this->photos = array_values($this->photos);
+        }
+
+        $this->resetValidation(['photos', 'photos.*']);
+    }
+
+    public function save(): void
+    {
+        $this->authorize('Portal-Report-Found');
+
+        $validated = $this->validate([
+            'title' => ['required', 'string', 'max:255'],
+            'category_id' => ['required', 'integer', Rule::exists(Category::class, 'id')],
+            'description' => ['required', 'string', 'min:10', 'max:2000'],
+            'date_occurred' => ['required', 'date', 'before_or_equal:today'],
+            'location' => ['required', 'string', 'max:255'],
+            'geo_location' => ['nullable', 'string', 'max:255'],
+            'photos' => ['required', 'array', 'min:1', 'max:10'],
+            'photos.*' => ['image', 'max:4096'],
+        ], [
+            'photos.required' => 'At least one photograph is required when submitting a found-item report.',
+            'photos.min' => 'At least one photograph is required when submitting a found-item report.',
+        ]);
+
+        $storedPaths = collect($this->photos)
+            ->map(fn ($file): string => $file->store('items', 'local'))
+            ->values()
+            ->all();
+
+        Item::query()->create([
+            'user_id' => auth()->id(),
+            'category_id' => $validated['category_id'],
+            'type' => 'found',
+            'title' => $validated['title'],
+            'description' => $validated['description'],
+            'date_occurred' => $validated['date_occurred'],
+            'location' => $validated['location'],
+            'geo_location' => $validated['geo_location'] ?: null,
+            'image_path' => $storedPaths[0] ?? null,
+            'gallery_images' => $storedPaths,
+            'status' => 'pending_approval',
+            'approved_at' => null,
+        ]);
+
+        $this->dispatch('swal:success', [
+            'title' => 'Found Item Reported!',
+            'text' => 'Your found-item report has been submitted for Admin approval.',
+            'timer' => 2500,
+        ]);
+
+        $this->redirectRoute('portal.reports', navigate: true);
+    }
+
+    public function with(): array
+    {
+        return [
+            'categories' => Category::query()->orderBy('name')->get(),
+        ];
+    }
+};
+?>
+
+<div class="portal-report-found flex flex-col gap-3 pb-16">
+    <div class="flex items-center justify-between rounded-xl border border-zinc-200 bg-white px-4 py-3 shadow-xs">
+        <div>
+            <div class="flex items-center gap-2">
+                <h1 class="text-sm font-semibold text-zinc-900 sm:text-[15px]">Report Found Item</h1>
+                <span class="inline-flex items-center rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold uppercase text-emerald-700">Found</span>
+            </div>
+            <p class="text-[11px] font-medium text-teal-700">Found-item reports require at least one photograph and admin approval</p>
+        </div>
+
+        <a href="{{ route('portal.reports') }}" wire:navigate class="btn-gradient-black wiggle-on-hover h-8 gap-1.5 px-3.5 text-[13px] font-bold shadow-xs">
+            <flux:icon.arrow-left class="size-4" />
+            <span>Back</span>
+        </a>
+    </div>
+
+    <form wire:submit="save" class="space-y-5">
+        <div class="rounded-xl border border-zinc-200 bg-white shadow-xs">
+            <div class="flex items-center gap-2 rounded-t-xl border-b border-zinc-200 bg-zinc-50/80 px-6 py-3">
+                <flux:icon.archive-box class="size-4 text-[#047857]" />
+                <span class="text-sm font-semibold text-zinc-900">Found Item Information</span>
+            </div>
+
+            <div class="grid grid-cols-1 gap-4 p-6 sm:grid-cols-2">
+                <flux:field>
+                    <flux:label>Category <span class="text-rose-500">*</span></flux:label>
+                    <flux:select wire:model="category_id">
+                        @foreach ($categories as $category)
+                            <option value="{{ $category->id }}">{{ $category->name }}</option>
+                        @endforeach
+                    </flux:select>
+                    <flux:error name="category_id" />
+                </flux:field>
+
+                <flux:field>
+                    <flux:label>Date Found <span class="text-rose-500">*</span></flux:label>
+                    <flux:input type="date" wire:model="date_occurred" max="{{ now()->toDateString() }}" required />
+                    <flux:error name="date_occurred" />
+                </flux:field>
+
+                <flux:field>
+                    <flux:label>Item Title <span class="text-rose-500">*</span></flux:label>
+                    <flux:input wire:model="title" placeholder="Enter Item Title" required />
+                    <flux:error name="title" />
+                </flux:field>
+
+                <flux:field>
+                    <flux:label>Location (City / Area in Sri Lanka) <span class="text-rose-500">*</span></flux:label>
+                    <flux:input wire:model="location" placeholder="Enter Location" required />
+                    <flux:error name="location" />
+                </flux:field>
+
+                <div
+                    class="sm:col-span-2"
+                    x-data="{
+                        locating: false,
+                        geoError: '',
+                        async fetchLocation() {
+                            this.geoError = '';
+                            if (!navigator.geolocation) { this.geoError = 'Geolocation not supported.'; return; }
+                            this.locating = true;
+                            navigator.geolocation.getCurrentPosition(
+                                async (pos) => {
+                                    const lat = pos.coords.latitude.toFixed(5);
+                                    const lon = pos.coords.longitude.toFixed(5);
+                                    let resolved = `${lat}, ${lon}`;
+                                    try {
+                                        const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lon}`);
+                                        if (res.ok) {
+                                            const d = await res.json();
+                                            const a = d.address || {};
+                                            const parts = [a.suburb || a.neighbourhood || a.village || a.town, a.city || a.county].filter(Boolean);
+                                            if (parts.length > 0) resolved = `${[...new Set(parts)].join(', ')} (${lat}, ${lon})`;
+                                        }
+                                    } catch (e) {}
+                                    $wire.set('geo_location', resolved);
+                                    this.locating = false;
+                                },
+                                () => { this.locating = false; this.geoError = 'Unable to fetch GPS location.'; },
+                                { enableHighAccuracy: true, timeout: 10000 }
+                            );
+                        }
+                    }"
+                >
+                    <flux:field>
+                        <div class="flex items-center justify-between gap-2">
+                            <flux:label>GPS Geo-Location <span class="text-zinc-400">(Optional)</span></flux:label>
+                            <button type="button" @click="fetchLocation()" :disabled="locating" class="inline-flex items-center gap-1 rounded-md border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-[#047857] hover:bg-emerald-100">
+                                <flux:icon.map-pin class="size-3.5" />
+                                <span x-text="locating ? 'Fetching GPS...' : 'Fetch Current Location'"></span>
+                            </button>
+                        </div>
+                        <flux:input wire:model="geo_location" placeholder="Enter GPS Geo-Location or click Fetch Current Location" />
+                        <p x-show="geoError" x-cloak x-text="geoError" class="mt-1 text-[11px] text-rose-600"></p>
+                    </flux:field>
+                </div>
+
+                <div class="sm:col-span-2">
+                    <flux:field>
+                        <flux:label>Description <span class="text-rose-500">*</span></flux:label>
+                        <flux:textarea wire:model="description" rows="4" placeholder="Enter Item Description" required />
+                        <flux:error name="description" />
+                    </flux:field>
+                </div>
+
+                <div class="sm:col-span-2">
+                    <flux:field>
+                        <flux:label>Item Photographs <span class="text-rose-500">*</span> <span class="text-rose-600 font-semibold">(At least 1 required, up to 10 photos)</span></flux:label>
+                        <input
+                            type="file"
+                            wire:key="portal-found-photos-{{ count($photos) }}"
+                            wire:model="newPhotos"
+                            multiple
+                            accept="image/*"
+                            class="block w-full rounded-md border border-zinc-300 bg-zinc-50 p-2 text-xs text-zinc-700 file:mr-3 file:rounded-md file:border-0 file:bg-[#047857] file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white"
+                        />
+                        <flux:error name="photos" />
+                        <flux:error name="photos.*" />
+
+                        @if (count($photos) > 0)
+                            <div class="mt-3 flex flex-wrap gap-3">
+                                @foreach ($photos as $index => $photo)
+                                    <div wire:key="portal-found-preview-{{ $index }}" class="relative inline-block">
+                                        <img src="{{ $photo->temporaryUrl() }}" alt="Preview" class="h-28 w-40 rounded-lg border border-zinc-200 object-cover" />
+                                        <button type="button" wire:click="removePhoto({{ $index }})" class="absolute -top-2 -right-2 inline-flex size-6 items-center justify-center rounded-full border border-white bg-rose-600 text-white shadow">
+                                            <flux:icon.x-mark class="size-3.5" />
+                                        </button>
+                                    </div>
+                                @endforeach
+                            </div>
+                        @endif
+                    </flux:field>
+                </div>
+            </div>
+        </div>
+
+        <div
+            class="no-print fixed right-0 bottom-[28px] left-0 z-40 border-t border-zinc-200 bg-white/95 px-6 py-1.5 shadow-md backdrop-blur-md"
+            x-data="{
+                get missing() {
+                    const m = [];
+                    if (!($wire.category_id || '').toString().trim()) m.push('Category');
+                    if (!($wire.date_occurred || '').trim()) m.push('Date Found');
+                    if (!($wire.title || '').trim()) m.push('Item Title');
+                    if (!($wire.location || '').trim()) m.push('Location');
+                    const desc = ($wire.description || '').trim();
+                    if (!desc) m.push('Description');
+                    else if (desc.length < 10) m.push('Description (min 10 chars)');
+                    if (($wire.photos || []).length === 0) m.push('Photograph(s)');
+                    return m;
+                },
+                get isReady() { return this.missing.length === 0; }
+            }"
+        >
+            <div class="mx-auto flex max-w-7xl items-center justify-between gap-3">
+                <span class="rounded-full px-2.5 py-0.5 text-xs font-semibold" :class="isReady ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-700'" x-text="isReady ? 'All Ready!' : 'Missing: ' + missing.join(', ')"></span>
+                <button type="submit" :disabled="!isReady" :class="isReady ? 'global-button h-8 gap-1.5 px-4 text-[13px] font-bold' : 'inline-flex h-8 cursor-not-allowed items-center gap-1.5 rounded-md bg-zinc-200 px-4 text-[13px] font-bold text-zinc-500 opacity-70'">
+                    <flux:icon.check class="size-4" />
+                    <span>Report Found Item Now</span>
+                </button>
+            </div>
+        </div>
+    </form>
+</div>

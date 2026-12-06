@@ -1,16 +1,24 @@
 <?php
 
 use App\Models\User;
+use Database\Seeders\PermissionSeeder;
 use Livewire\Livewire;
 
+beforeEach(function () {
+    $this->seed(PermissionSeeder::class);
+});
+
 test('profile page is displayed', function () {
-    $this->actingAs($user = User::factory()->create());
+    $user = User::factory()->create();
+    $user->givePermissionTo('Settings-Profile');
+    $this->actingAs($user);
 
     $this->get(route('profile.edit'))->assertOk();
 });
 
 test('profile information can be updated', function () {
     $user = User::factory()->create();
+    $user->givePermissionTo('Settings-Profile');
 
     $this->actingAs($user);
 
@@ -30,6 +38,7 @@ test('profile information can be updated', function () {
 
 test('email is stored in lowercase so the user can still log in', function () {
     $user = User::factory()->create();
+    $user->givePermissionTo('Settings-Profile');
 
     $this->actingAs($user);
 
@@ -54,7 +63,9 @@ test('email is stored in lowercase so the user can still log in', function () {
 test('email must be unique regardless of case', function () {
     User::factory()->create(['email' => 'taken@example.com']);
 
-    $this->actingAs(User::factory()->create());
+    $user = User::factory()->create();
+    $user->givePermissionTo('Settings-Profile');
+    $this->actingAs($user);
 
     Livewire::test('pages::settings.profile')
         ->set('name', 'Test User')
@@ -65,6 +76,7 @@ test('email must be unique regardless of case', function () {
 
 test('email verification status is unchanged when email address is unchanged', function () {
     $user = User::factory()->create();
+    $user->givePermissionTo('Settings-Profile');
 
     $this->actingAs($user);
 
@@ -80,6 +92,7 @@ test('email verification status is unchanged when email address is unchanged', f
 
 test('user can delete their account', function () {
     $user = User::factory()->create();
+    $user->givePermissionTo('Settings-Profile');
 
     $this->actingAs($user);
 
@@ -97,6 +110,7 @@ test('user can delete their account', function () {
 
 test('correct password must be provided to delete account', function () {
     $user = User::factory()->create();
+    $user->givePermissionTo('Settings-Profile');
 
     $this->actingAs($user);
 

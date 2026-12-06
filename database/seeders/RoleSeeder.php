@@ -17,18 +17,23 @@ class RoleSeeder extends Seeder
             'Super Admin' => null, // all permissions
             'Admin' => [
                 'Dashboard-Page',
-                'Items-Page', 'Items-Report-Lost', 'Items-Report-Found', 'Items-Edit', 'Items-View', 'Items-Delete', 'Items-Approve',
-                'Claims-Page', 'Claims-Create', 'Claims-Edit', 'Claims-Review', 'Claims-Delete',
-                'Categories-Page', 'Categories-Manage',
+                'Notifications-Page',
+                'Report-Lost-Page', 'Report-Found-Page',
+                'Items-Page', 'Items-Edit', 'Items-View', 'Items-Delete', 'Items-Approve',
+                'Claims-Page', 'Claims-Edit', 'Claims-View', 'Claims-Delete', 'Claims-Approval',
+                'Categories-Page', 'Categories-Create', 'Categories-Edit', 'Categories-View', 'Categories-Delete',
                 'Users-Page', 'Users-Create', 'Users-Edit', 'Users-View', 'Users-Delete',
                 'Roles-Page', 'Roles-Create', 'Roles-Edit', 'Roles-View', 'Roles-Delete',
                 'Settings-Profile', 'Settings-Security', 'Settings-Company',
             ],
             'User' => [
-                'Dashboard-Page',
-                'Items-Page', 'Items-Report-Lost', 'Items-Report-Found', 'Items-Edit', 'Items-View',
-                'Claims-Page', 'Claims-Create', 'Claims-Edit',
-                'Settings-Profile', 'Settings-Security',
+                'Portal-Dashboard',
+                'Portal-Reports',
+                'Portal-Report-Lost',
+                'Portal-Report-Found',
+                'Portal-Claims',
+                'Portal-Notifications',
+                'Portal-Profile',
             ],
         ];
 

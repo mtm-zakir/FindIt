@@ -16,10 +16,15 @@ class PermissionSeeder extends Seeder
             'Dashboard' => [
                 'Dashboard-Page',
             ],
+            'Notifications' => [
+                'Notifications-Page',
+            ],
+            'Report' => [
+                'Report-Lost-Page',
+                'Report-Found-Page',
+            ],
             'Items' => [
                 'Items-Page',
-                'Items-Report-Lost',
-                'Items-Report-Found',
                 'Items-Edit',
                 'Items-View',
                 'Items-Delete',
@@ -27,14 +32,17 @@ class PermissionSeeder extends Seeder
             ],
             'Claims' => [
                 'Claims-Page',
-                'Claims-Create',
                 'Claims-Edit',
-                'Claims-Review',
+                'Claims-View',
                 'Claims-Delete',
+                'Claims-Approval',
             ],
             'Categories' => [
                 'Categories-Page',
-                'Categories-Manage',
+                'Categories-Create',
+                'Categories-Edit',
+                'Categories-View',
+                'Categories-Delete',
             ],
             'Users' => [
                 'Users-Page',
@@ -54,6 +62,15 @@ class PermissionSeeder extends Seeder
                 'Settings-Profile',
                 'Settings-Security',
                 'Settings-Company',
+            ],
+            'Portal' => [
+                'Portal-Dashboard',
+                'Portal-Reports',
+                'Portal-Report-Lost',
+                'Portal-Report-Found',
+                'Portal-Claims',
+                'Portal-Notifications',
+                'Portal-Profile',
             ],
         ];
 

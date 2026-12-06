@@ -24,11 +24,11 @@ test('notifications page renders and marks notifications as read', function () {
 
     expect(NotificationService::summaryFor($user)['unread_count'])->toBe(1);
 
-    $this->get(route('notifications.index'))
+    $this->get(route('portal.notifications'))
         ->assertOk()
         ->assertSee('Possible Match Found!');
 
-    Livewire::test('pages::notifications.index')
+    Livewire::test('pages::portal.notifications')
         ->call('markAsRead', $notification->id);
 
     expect($notification->fresh()->read_at)->not->toBeNull()
@@ -77,18 +77,18 @@ test('approving matching found item notifies lost item owner and login modal sho
     $this->post(route('login.store'), [
         'email' => $user->email,
         'password' => 'password',
-    ])->assertRedirect(route('dashboard', absolute: false));
+    ])->assertRedirect(route('portal.dashboard', absolute: false));
 
     expect(session('show_login_notifications_modal'))->toBeTrue();
 
-    $this->get(route('dashboard'))
+    $this->get(route('portal.dashboard'))
         ->assertOk()
         ->assertSee('Pending Notifications');
 
     expect(session('show_login_notifications_modal'))->toBeNull();
 
     // Navigating again does not show the popup modal until next login
-    $this->get(route('notifications.index'))
+    $this->get(route('portal.notifications'))
         ->assertOk()
         ->assertDontSee('Pending Notifications (');
 });

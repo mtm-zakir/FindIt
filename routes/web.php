@@ -7,6 +7,15 @@ Route::livewire('/', 'pages::home')->name('home');
 
 Route::middleware(['auth', 'verified'])->group(function (): void {
     Route::livewire('dashboard', 'pages::dashboard')->name('dashboard');
+    Route::livewire('portal', 'pages::portal.dashboard')->name('portal.dashboard');
+    Route::livewire('portal/reports', 'pages::portal.reports')->name('portal.reports');
+    Route::livewire('portal/items/{item}', 'pages::portal.item-show')->name('portal.items.show');
+    Route::livewire('portal/report-lost', 'pages::portal.report-lost')->name('portal.report-lost');
+    Route::livewire('portal/report-found', 'pages::portal.report-found')->name('portal.report-found');
+    Route::livewire('portal/claims', 'pages::portal.claims')->name('portal.claims');
+    Route::livewire('portal/notifications', 'pages::portal.notifications')->name('portal.notifications');
+    Route::livewire('portal/profile', 'pages::portal.profile')->name('portal.profile');
+    Route::livewire('portal/security', 'pages::portal.security')->name('portal.security');
     Route::livewire('notifications', 'pages::notifications.index')->name('notifications.index');
     Route::post('notifications/dismiss-login-modal', function () {
         session()->forget('show_login_notifications_modal');
@@ -22,6 +31,7 @@ Route::middleware(['auth', 'verified'])->group(function (): void {
     Route::get('items/{item}/image', ItemImageController::class)->name('items.image');
 
     Route::livewire('claims', 'pages::claims.index')->name('claims.index');
+    Route::livewire('claims/{claim}', 'pages::claims.show')->name('claims.show');
     Route::livewire('claims/{claim}/edit', 'pages::claims.edit')->name('claims.edit');
     Route::livewire('categories', 'pages::categories.index')->name('categories.index');
     Route::livewire('categories/create', 'pages::categories.create')->name('categories.create');

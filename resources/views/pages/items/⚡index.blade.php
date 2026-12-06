@@ -204,7 +204,7 @@ new #[Layout('layouts.app')] #[Title('Lost & Found Items')] class extends Compon
         </div>
 
         <div class="no-print flex flex-wrap items-center gap-1.5">
-            @can('Items-Report-Lost')
+            @can('Report-Lost-Page')
                 <a
                     href="{{ route('items.report-lost') }}"
                     wire:navigate
@@ -215,7 +215,7 @@ new #[Layout('layouts.app')] #[Title('Lost & Found Items')] class extends Compon
                 </a>
             @endcan
 
-            @can('Items-Report-Found')
+            @can('Report-Found-Page')
                 <a
                     href="{{ route('items.report-found') }}"
                     wire:navigate
@@ -443,13 +443,13 @@ new #[Layout('layouts.app')] #[Title('Lost & Found Items')] class extends Compon
                                         </a>
                                     @endcan
 
-                                    @if ($item->user_id === auth()->id() || auth()->user()->isAdmin())
+                                    @can('Items-Edit')
                                         <a href="{{ route('items.edit', $item) }}" wire:navigate class="rounded-md p-1.5 text-blue-600 hover:bg-blue-50" title="Edit Item">
                                             <flux:icon.pencil-square class="size-4" />
                                         </a>
-                                    @endif
+                                    @endcan
 
-                                    @if ($item->user_id === auth()->id() || auth()->user()->can('Items-Delete'))
+                                    @can('Items-Delete')
                                         <button
                                             type="button"
                                             onclick="confirmDeleteAction('{{ $this->getId() }}', 'deleteItem', {{ $item->id }}, 'Are you sure?', 'This item report will be permanently deleted.')"
@@ -458,7 +458,7 @@ new #[Layout('layouts.app')] #[Title('Lost & Found Items')] class extends Compon
                                         >
                                             <flux:icon.trash class="size-4" />
                                         </button>
-                                    @endif
+                                    @endcan
                                 </div>
                             </td>
                         </tr>

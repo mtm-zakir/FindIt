@@ -25,11 +25,14 @@ test('found item requires photograph and enters pending approval while lost item
     $category = Category::query()->firstOrFail();
     $this->actingAs($user);
 
-    $this->get(route('items.report-lost'))->assertOk()->assertSee('Report Lost Item');
-    $this->get(route('items.report-found'))->assertOk()->assertSee('Report Found Item');
+    // Regular user uses Member Portal routes, not Admin Portal routes
+    $this->get(route('items.report-lost'))->assertForbidden();
+    $this->get(route('items.report-found'))->assertForbidden();
+    $this->get(route('portal.report-lost'))->assertOk()->assertSee('Report Lost Item');
+    $this->get(route('portal.report-found'))->assertOk()->assertSee('Report Found Item');
 
     // Found without photo fails validation (T-05)
-    Livewire::test('pages::items.report-found')
+    Livewire::test('pages::portal.report-found')
         ->set('title', 'Found Silver Watch')
         ->set('category_id', (string) $category->id)
         ->set('description', 'Found near Kandy clock tower.')
@@ -41,7 +44,7 @@ test('found item requires photograph and enters pending approval while lost item
     // Found with multiple photos succeeds and enters pending_approval
     $photo1 = UploadedFile::fake()->image('watch1.jpg');
     $photo2 = UploadedFile::fake()->image('watch2.jpg');
-    Livewire::test('pages::items.report-found')
+    Livewire::test('pages::portal.report-found')
         ->set('title', 'Found Silver Watch')
         ->set('category_id', (string) $category->id)
         ->set('description', 'Found near Kandy clock tower.')
@@ -61,7 +64,7 @@ test('found item requires photograph and enters pending approval while lost item
     $this->get(route('items.image', ['item' => $foundItem, 'index' => 1]))->assertOk();
 
     // Lost item publishes immediately without requiring photo
-    Livewire::test('pages::items.report-lost')
+    Livewire::test('pages::portal.report-lost')
         ->set('title', 'Lost Blue Backpack')
         ->set('category_id', (string) $category->id)
         ->set('description', 'Lost near Colombo Fort station.')
@@ -105,9 +108,17 @@ test('user can submit claim and admin can approve item and claim', function () {
 
     expect($pendingItem->fresh()->status)->toBe('published');
 
-    // User submits ownership claim (T-08)
+    // User is redirected from admin items.show to member portal.items.show and submits ownership claim (T-08)
     $this->actingAs($user);
-    Livewire::test('pages::items.show', ['item' => $pendingItem->fresh()])
+    $this->get(route('items.show', $pendingItem))
+        ->assertRedirect(route('portal.items.show', $pendingItem));
+
+    $this->get(route('portal.items.show', $pendingItem))
+        ->assertOk()
+        ->assertSee('Posted By')
+        ->assertSee('Submit Ownership Claim to Admin');
+
+    Livewire::test('pages::portal.item-show', ['item' => $pendingItem->fresh()])
         ->set('ownership_details', 'Honda Civic 2020 key with brass tag attached.')
         ->call('submitClaim')
         ->assertHasNoErrors();

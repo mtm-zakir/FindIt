@@ -17,8 +17,22 @@ new #[Layout('layouts.app')] #[Title('Item Details')] class extends Component
 
     public function mount(Item $item): void
     {
-        $this->authorize('Items-View');
+        if (! auth()->user()->isAdmin()) {
+            $this->redirectRoute('portal.items.show', $item, navigate: true);
+
+            return;
+        }
+
+        if (! auth()->user()->can('Items-View') && ! auth()->user()->can('Portal-Dashboard')) {
+            abort(403);
+        }
+
         $this->item = $item->load(['category', 'user', 'claims.user']);
+    }
+
+    public function rendering(\Illuminate\View\View $view): void
+    {
+        $view->layout(auth()->user()->isAdmin() ? 'layouts.app' : 'layouts.member');
     }
 
     public function approveItem(): void
@@ -70,7 +84,13 @@ new #[Layout('layouts.app')] #[Title('Item Details')] class extends Component
 
     public function submitClaim(): void
     {
-        $this->authorize('Claims-Create');
+        if ($this->item->user_id === auth()->id()) {
+            abort(403, 'You cannot submit an ownership claim on your own report.');
+        }
+
+        if (! auth()->user()->can('Claims-Create') && ! auth()->user()->can('Portal-Claims')) {
+            abort(403);
+        }
 
         $validated = $this->validate([
             'ownership_details' => ['required', 'string', 'min:10', 'max:2000'],
@@ -101,16 +121,27 @@ new #[Layout('layouts.app')] #[Title('Item Details')] class extends Component
 
     public function with(ItemMatchingService $matcher): array
     {
+        $myClaim = $this->item->claims
+            ->where('user_id', auth()->id())
+            ->sortByDesc('id')
+            ->first();
+
         return [
             'possibleMatches' => $matcher->findPossibleMatches($this->item),
+            'myClaim' => $myClaim,
         ];
     }
 };
 ?>
 
 <div class="items-view-page flex flex-1 flex-col gap-3">
-    {{-- Sticky Page Header --}}
-    <div class="items-page-sticky-header sticky top-0 z-20 flex flex-col gap-2 border-b border-zinc-200 px-3 py-2 shadow-2xs sm:flex-row sm:items-center sm:justify-between">
+    {{-- Page Header --}}
+    @if (auth()->user()->isAdmin())
+        <div class="items-page-sticky-header sticky top-0 z-20 flex flex-col gap-2 border-b border-zinc-200 px-3 py-2 shadow-2xs sm:flex-row sm:items-center sm:justify-between">
+    @else
+        <div class="mx-auto w-full max-w-6xl px-3 pt-1">
+            <div class="flex flex-col gap-2 rounded-xl border border-zinc-200 bg-white px-4 py-3 shadow-xs sm:flex-row sm:items-center sm:justify-between">
+    @endif
         <div class="min-w-0">
             <div class="flex items-center gap-2">
                 <h1 class="truncate text-sm font-semibold leading-tight text-zinc-900 sm:text-[15px]">{{ $item->title }}</h1>
@@ -146,12 +177,21 @@ new #[Layout('layouts.app')] #[Title('Item Details')] class extends Component
                 </a>
             @endif
 
-            <a href="{{ route('items.index') }}" wire:navigate class="btn-gradient-black wiggle-on-hover inline-flex h-8 items-center gap-1.5 px-3.5 text-[13px] font-bold">
+            <a
+                href="{{ auth()->user()->isAdmin() ? route('items.index') : route('home') }}"
+                wire:navigate
+                class="btn-gradient-black wiggle-on-hover inline-flex h-8 items-center gap-1.5 px-3.5 text-[13px] font-bold"
+            >
                 <flux:icon.arrow-left class="size-4" />
-                <span>Back</span>
+                <span>{{ auth()->user()->isAdmin() ? 'Back' : 'Back to Home' }}</span>
             </a>
         </div>
-    </div>
+    @if (auth()->user()->isAdmin())
+        </div>
+    @else
+            </div>
+        </div>
+    @endif
 
     <div class="mx-auto mb-6 w-full max-w-6xl space-y-4 px-3">
         <div class="grid grid-cols-1 gap-4 lg:grid-cols-12">
@@ -207,16 +247,84 @@ new #[Layout('layouts.app')] #[Title('Item Details')] class extends Component
                 </div>
             </div>
 
-            {{-- Right Column: Submit Claim & Possible Matches --}}
+            {{-- Right Column: Posted User Contact, Submit Claim & Possible Matches --}}
             <div class="space-y-4 lg:col-span-5">
-                {{-- Submit Ownership Claim --}}
-                @if (in_array($item->status, ['published', 'claim_pending'], true))
-                    @can('Claims-Create')
+                {{-- Posted User Contact Details --}}
+                @if ($item->user)
+                    <div class="rounded-xl border border-zinc-200 bg-white p-5 shadow-xs space-y-3">
+                        <div class="flex items-center justify-between gap-2">
+                            <div>
+                                <h2 class="text-sm font-bold text-zinc-900">Posted By</h2>
+                                <p class="text-[11px] text-zinc-500">Contact the reporter directly or submit an ownership claim to admin.</p>
+                            </div>
+                            @if ($item->user_id === auth()->id())
+                                <span class="rounded-full bg-emerald-50 px-2.5 py-0.5 text-[10px] font-bold text-[#047857] border border-emerald-200">
+                                    Your Report
+                                </span>
+                            @endif
+                        </div>
+
+                        <div class="flex items-center gap-3 rounded-lg border border-zinc-100 bg-zinc-50/70 p-3">
+                            <flux:avatar
+                                :src="$item->user->avatarUrl()"
+                                :name="$item->user->name"
+                                :initials="$item->user->initials()"
+                                size="sm"
+                            />
+                            <div class="min-w-0 flex-1">
+                                <p class="truncate text-xs font-bold text-zinc-900">{{ $item->user->name }}</p>
+                                <p class="truncate text-[11px] text-zinc-600">{{ $item->user->email }}</p>
+                                @if ($item->user->phone)
+                                    <p class="mt-0.5 font-mono text-[11px] font-semibold text-teal-700">{{ $item->user->phone }}</p>
+                                @endif
+                                @if ($item->user->address)
+                                    <p class="mt-0.5 text-[11px] text-zinc-600"><span class="font-semibold text-zinc-700">Address:</span> {{ $item->user->address }}</p>
+                                @endif
+                                @if ($item->user->geo_location)
+                                    <p class="mt-0.5 text-[11px] text-[#047857]"><span class="font-semibold">GPS:</span> {{ $item->user->geo_location }}</p>
+                                @endif
+                            </div>
+                        </div>
+
+                        @if ($item->user_id !== auth()->id())
+                            <div class="flex flex-wrap gap-2">
+                                <a
+                                    href="mailto:{{ $item->user->email }}?subject={{ rawurlencode('FindIt: Regarding ' . $item->title) }}"
+                                    class="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-xs font-semibold text-zinc-700 transition hover:border-emerald-200 hover:bg-emerald-50/70 hover:text-[#047857]"
+                                >
+                                    <flux:icon.envelope class="size-3.5" />
+                                    <span>Email Reporter</span>
+                                </a>
+
+                                @if ($item->user->phone)
+                                    <a
+                                        href="tel:{{ $item->user->phone }}"
+                                        class="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50/60 px-3 py-1.5 text-xs font-semibold text-[#047857] transition hover:bg-emerald-100/70"
+                                    >
+                                        <flux:icon.phone class="size-3.5" />
+                                        <span>Call {{ $item->user->phone }}</span>
+                                    </a>
+                                @endif
+                            </div>
+                        @endif
+                    </div>
+                @endif
+
+                {{-- Submit Ownership Claim to Admin --}}
+                @if (in_array($item->status, ['published', 'claim_pending'], true) && $item->user_id !== auth()->id())
+                    @if (auth()->user()->can('Portal-Claims') || auth()->user()->can('Claims-Create'))
                         <form wire:submit="submitClaim" class="rounded-xl border border-zinc-200 bg-white p-5 shadow-xs space-y-3">
                             <div>
-                                <h2 class="text-base font-bold text-zinc-900">Submit Ownership Claim</h2>
+                                <h2 class="text-base font-bold text-zinc-900">Submit Ownership Claim to Admin</h2>
                                 <p class="text-xs text-zinc-500">Provide identifying clues or proof of ownership for admin verification.</p>
                             </div>
+
+                            @if ($myClaim)
+                                <div class="rounded-lg border border-emerald-200 bg-emerald-50/70 px-3 py-2 text-xs text-emerald-900">
+                                    You already submitted claim <strong class="font-bold">{{ $myClaim->claim_reference }}</strong>
+                                    (Status: <strong class="uppercase">{{ $myClaim->status }}</strong>).
+                                </div>
+                            @endif
 
                             <flux:field>
                                 <flux:label>Ownership Details / Evidence</flux:label>
@@ -228,7 +336,7 @@ new #[Layout('layouts.app')] #[Title('Item Details')] class extends Component
                                 Submit Ownership Claim
                             </button>
                         </form>
-                    @endcan
+                    @endif
                 @endif
 
                 {{-- Possible Automatic Matches --}}

@@ -15,14 +15,14 @@ new #[Layout('layouts.app')] #[Title('Edit Category')] class extends Component
 
     public function mount(Category $category): void
     {
-        $this->authorize('Categories-Manage');
+        $this->authorize('Categories-Edit');
         $this->category = $category;
         $this->name = $category->name;
     }
 
     public function save(): void
     {
-        $this->authorize('Categories-Manage');
+        $this->authorize('Categories-Edit');
 
         $validated = $this->validate([
             'name' => ['required', 'string', 'max:100', Rule::unique(Category::class, 'name')->ignore($this->category->id)],

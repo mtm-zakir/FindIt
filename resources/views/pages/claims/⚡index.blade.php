@@ -60,7 +60,7 @@ new #[Layout('layouts.app')] #[Title('Ownership Claims')] class extends Componen
 
     public function approveClaim(int $claimId): void
     {
-        $this->authorize('Claims-Review');
+        $this->authorize('Claims-Approval');
 
         $claim = Claim::query()->with('item')->findOrFail($claimId);
         $claim->update([
@@ -87,7 +87,7 @@ new #[Layout('layouts.app')] #[Title('Ownership Claims')] class extends Componen
 
     public function rejectClaim(int $claimId): void
     {
-        $this->authorize('Claims-Review');
+        $this->authorize('Claims-Approval');
 
         $claim = Claim::query()->with('item')->findOrFail($claimId);
         $claim->update([
@@ -285,9 +285,9 @@ new #[Layout('layouts.app')] #[Title('Ownership Claims')] class extends Componen
                             </td>
                             <td class="px-3 py-1.5 text-xs text-zinc-500">{{ $claim->created_at?->format('M d, Y') }}</td>
                             <td class="no-print px-3 py-1.5 text-right">
-                                <div class="inline-flex items-center justify-end gap-1.5">
+                                <div class="inline-flex items-center justify-end gap-1">
                                     @if ($claim->status === 'pending')
-                                        @can('Claims-Review')
+                                        @can('Claims-Approval')
                                             <button type="button" wire:click="approveClaim({{ $claim->id }})" class="global-button px-3 py-1 text-xs">
                                                 Approve
                                             </button>
@@ -297,27 +297,36 @@ new #[Layout('layouts.app')] #[Title('Ownership Claims')] class extends Componen
                                         @endcan
                                     @endif
 
+                                    @can('Claims-View')
+                                        <a
+                                            href="{{ route('claims.show', $claim) }}"
+                                            wire:navigate
+                                            class="rounded-md p-1.5 text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900"
+                                            title="View Claim"
+                                        >
+                                            <flux:icon.eye class="size-4" />
+                                        </a>
+                                    @endcan
+
                                     @can('Claims-Edit')
-                                        @if (auth()->user()->isAdmin() || $claim->user_id === auth()->id())
-                                            <a
-                                                href="{{ route('claims.edit', $claim) }}"
-                                                wire:navigate
-                                                class="rounded-md p-2 text-blue-600 hover:bg-blue-50"
-                                                title="Edit Claim"
-                                            >
-                                                <flux:icon.pencil-square class="size-4.5" />
-                                            </a>
-                                        @endif
+                                        <a
+                                            href="{{ route('claims.edit', $claim) }}"
+                                            wire:navigate
+                                            class="rounded-md p-1.5 text-blue-600 hover:bg-blue-50"
+                                            title="Edit Claim"
+                                        >
+                                            <flux:icon.pencil-square class="size-4" />
+                                        </a>
                                     @endcan
 
                                     @can('Claims-Delete')
                                         <button
                                             type="button"
                                             onclick="confirmDeleteAction('{{ $this->getId() }}', 'deleteClaim', {{ $claim->id }}, 'Are you sure?', 'This claim record will be deleted.')"
-                                            class="rounded-md p-2 text-rose-600 hover:bg-rose-50"
+                                            class="rounded-md p-1.5 text-rose-600 hover:bg-rose-50"
                                             title="Delete Claim"
                                         >
-                                            <flux:icon.trash class="size-4.5" />
+                                            <flux:icon.trash class="size-4" />
                                         </button>
                                     @endcan
                                 </div>

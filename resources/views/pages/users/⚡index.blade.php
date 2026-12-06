@@ -337,7 +337,7 @@ new #[Layout('layouts.app')] #[Title('Users')] class extends Component
                             </td>
                             <td class="px-2.5 py-1">
                                 <div class="flex items-center gap-2">
-                                    <flux:avatar :name="$user->name" :initials="$user->initials()" size="xs" />
+                                    <flux:avatar :src="$user->avatarUrl()" :name="$user->name" :initials="$user->initials()" size="xs" />
                                     <span class="truncate font-semibold text-zinc-900 dark:text-white">{{ $user->name }}</span>
                                 </div>
                             </td>

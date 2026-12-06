@@ -5,14 +5,14 @@
             'href' => route('profile.edit'),
             'active' => request()->routeIs('profile.*'),
             'icon' => 'user',
-            'visible' => true,
+            'visible' => auth()->user()->can('Settings-Profile'),
         ],
         [
             'title' => __('Security'),
             'href' => route('security.edit'),
             'active' => request()->routeIs('security.*') || request()->routeIs('two-factor.*') || request()->routeIs('user-password.*'),
             'icon' => 'shield-check',
-            'visible' => true,
+            'visible' => auth()->user()->can('Settings-Security'),
         ],
         [
             'title' => __('Company'),

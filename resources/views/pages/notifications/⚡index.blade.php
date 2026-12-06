@@ -15,6 +15,11 @@ new #[Layout('layouts.app')] #[Title('Notifications')] class extends Component
 
     public string $filter = 'all';
 
+    public function mount(): void
+    {
+        $this->authorize('Notifications-Page');
+    }
+
     public function updatedFilter(): void
     {
         $this->resetPage();

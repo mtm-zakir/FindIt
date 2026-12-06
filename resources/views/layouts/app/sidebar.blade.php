@@ -14,16 +14,20 @@
             <flux:sidebar.nav>
                 <div class="flex flex-col gap-0.5">
                     <div class="px-3 py-1.5 text-xs font-semibold uppercase tracking-wider text-zinc-400 leading-none truncate in-data-flux-sidebar-collapsed-desktop:hidden">{{ __('Platform') }}</div>
-                    <flux:sidebar.item icon="home" :href="route('dashboard')" :current="request()->routeIs('dashboard')" wire:navigate>
-                        {{ __('Dashboard') }}
-                    </flux:sidebar.item>
+                    @can('Dashboard-Page')
+                        <flux:sidebar.item icon="home" :href="route('dashboard')" :current="request()->routeIs('dashboard')" wire:navigate>
+                            {{ __('Dashboard') }}
+                        </flux:sidebar.item>
+                    @endcan
 
-                    <flux:sidebar.item icon="bell" :href="route('notifications.index')" :current="request()->routeIs('notifications.*')" wire:navigate>
-                        {{ __('Notifications') }}
-                    </flux:sidebar.item>
+                    @can('Notifications-Page')
+                        <flux:sidebar.item icon="bell" :href="route('notifications.index')" :current="request()->routeIs('notifications.*')" wire:navigate>
+                            {{ __('Notifications') }}
+                        </flux:sidebar.item>
+                    @endcan
                 </div>
 
-                @if(auth()->user()->can('Items-Page') || auth()->user()->can('Items-Report-Lost') || auth()->user()->can('Items-Report-Found') || auth()->user()->can('Claims-Page') || auth()->user()->can('Categories-Page'))
+                @if(auth()->user()->can('Items-Page') || auth()->user()->can('Report-Lost-Page') || auth()->user()->can('Report-Found-Page') || auth()->user()->can('Claims-Page') || auth()->user()->can('Categories-Page'))
                     <div class="flex flex-col gap-0.5">
                         <div class="px-3 py-1.5 text-xs font-semibold uppercase tracking-wider text-zinc-400 leading-none truncate in-data-flux-sidebar-collapsed-desktop:hidden">{{ __('Lost & Found') }}</div>
                         @can('Items-Page')
@@ -32,13 +36,13 @@
                             </flux:sidebar.item>
                         @endcan
 
-                        @can('Items-Report-Lost')
+                        @can('Report-Lost-Page')
                             <flux:sidebar.item icon="magnifying-glass" :href="route('items.report-lost')" :current="request()->routeIs('items.report-lost')" wire:navigate>
                                 {{ __('Report Lost') }}
                             </flux:sidebar.item>
                         @endcan
 
-                        @can('Items-Report-Found')
+                        @can('Report-Found-Page')
                             <flux:sidebar.item icon="plus-circle" :href="route('items.report-found')" :current="request()->routeIs('items.report-found')" wire:navigate>
                                 {{ __('Report Found') }}
                             </flux:sidebar.item>
@@ -75,12 +79,21 @@
                     </div>
                 @endif
 
-                <div class="flex flex-col gap-0.5">
-                    <div class="px-3 py-1.5 text-xs font-semibold uppercase tracking-wider text-zinc-400 leading-none truncate in-data-flux-sidebar-collapsed-desktop:hidden">{{ __('Account') }}</div>
-                    <flux:sidebar.item icon="cog-6-tooth" :href="route('profile.edit')" :current="request()->routeIs('profile.*') || request()->routeIs('security.*') || request()->routeIs('settings.*') || request()->routeIs('user-password.*') || request()->routeIs('two-factor.*')" wire:navigate>
-                        {{ __('Settings') }}
-                    </flux:sidebar.item>
-                </div>
+                @php
+                    $firstSettingsRoute = auth()->user()->can('Settings-Profile')
+                        ? route('profile.edit')
+                        : (auth()->user()->can('Settings-Security')
+                            ? route('security.edit')
+                            : (auth()->user()->can('Settings-Company') ? route('settings.company') : null));
+                @endphp
+                @if ($firstSettingsRoute)
+                    <div class="flex flex-col gap-0.5">
+                        <div class="px-3 py-1.5 text-xs font-semibold uppercase tracking-wider text-zinc-400 leading-none truncate in-data-flux-sidebar-collapsed-desktop:hidden">{{ __('Account') }}</div>
+                        <flux:sidebar.item icon="cog-6-tooth" :href="$firstSettingsRoute" :current="request()->routeIs('profile.*') || request()->routeIs('security.*') || request()->routeIs('settings.*') || request()->routeIs('user-password.*') || request()->routeIs('two-factor.*')" wire:navigate>
+                            {{ __('Settings') }}
+                        </flux:sidebar.item>
+                    </div>
+                @endif
             </flux:sidebar.nav>
 
             <flux:spacer />

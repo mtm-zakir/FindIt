@@ -21,6 +21,8 @@ use Spatie\Permission\Traits\HasRoles;
  * @property string $name
  * @property string $email
  * @property string|null $phone
+ * @property string|null $address
+ * @property string|null $geo_location
  * @property bool $is_active
  * @property Carbon|null $email_verified_at
  * @property string $password
@@ -31,7 +33,7 @@ use Spatie\Permission\Traits\HasRoles;
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
-#[Fillable(['name', 'email', 'phone', 'avatar', 'is_active', 'password', 'email_verified_at'])]
+#[Fillable(['name', 'email', 'phone', 'address', 'geo_location', 'avatar', 'is_active', 'password', 'email_verified_at'])]
 #[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token'])]
 class User extends Authenticatable implements PasskeyUser
 {

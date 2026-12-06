@@ -112,7 +112,7 @@ new #[Layout('layouts.app')] #[Title('View User')] class extends Component
             <div class="p-6">
                 <div class="relative space-y-4 rounded-lg border border-zinc-200 bg-zinc-50/50 p-5 text-sm">
                     <div class="mb-4 flex flex-col items-center gap-1 sm:absolute sm:top-5 sm:right-5 sm:mb-0">
-                        <flux:avatar :name="$user->name" :initials="$user->initials()" size="xl" />
+                        <flux:avatar :src="$user->avatarUrl()" :name="$user->name" :initials="$user->initials()" size="xl" />
                     </div>
 
                     <div class="flex items-center gap-3 sm:pr-24">

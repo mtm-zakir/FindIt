@@ -10,6 +10,8 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
+use Laravel\Fortify\Contracts\LoginResponse;
+use Laravel\Fortify\Contracts\RegisterResponse;
 use Laravel\Fortify\Fortify;
 use Livewire\Livewire;
 
@@ -32,6 +34,38 @@ class FortifyServiceProvider extends ServiceProvider
         $this->configureViews();
         $this->configureRateLimiting();
         $this->configurePasswordConfirmation();
+        $this->configureResponses();
+    }
+
+    private function configureResponses(): void
+    {
+        $this->app->singleton(LoginResponse::class, function () {
+            return new class implements LoginResponse
+            {
+                public function toResponse($request)
+                {
+                    $target = $request->user()?->isAdmin()
+                        ? route('dashboard', absolute: false)
+                        : route('portal.dashboard', absolute: false);
+
+                    return redirect()->intended($target);
+                }
+            };
+        });
+
+        $this->app->singleton(RegisterResponse::class, function () {
+            return new class implements RegisterResponse
+            {
+                public function toResponse($request)
+                {
+                    $target = $request->user()?->isAdmin()
+                        ? route('dashboard', absolute: false)
+                        : route('portal.dashboard', absolute: false);
+
+                    return redirect()->intended($target);
+                }
+            };
+        });
     }
 
     /**

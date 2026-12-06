@@ -11,13 +11,13 @@ new #[Layout('layouts.app')] #[Title('View Category')] class extends Component
 
     public function mount(Category $category): void
     {
-        $this->authorize('Categories-Page');
+        $this->authorize('Categories-View');
         $this->category = $category->loadCount('items')->load(['items' => fn ($q) => $q->latest()->limit(5)]);
     }
 
     public function deleteCategory(int $id): void
     {
-        $this->authorize('Categories-Manage');
+        $this->authorize('Categories-Delete');
 
         $category = Category::query()->withCount('items')->findOrFail($id);
 
@@ -57,7 +57,7 @@ new #[Layout('layouts.app')] #[Title('View Category')] class extends Component
         </div>
 
         <div class="no-print flex flex-wrap items-center gap-1.5">
-            @can('Categories-Manage')
+            @can('Categories-Edit')
                 <a
                     href="{{ route('categories.edit', $category) }}"
                     wire:navigate
@@ -66,7 +66,9 @@ new #[Layout('layouts.app')] #[Title('View Category')] class extends Component
                     <flux:icon.pencil-square class="size-4" />
                     <span>Edit</span>
                 </a>
+            @endcan
 
+            @can('Categories-Delete')
                 <button
                     type="button"
                     onclick="confirmDeleteAction('{{ $this->getId() }}', 'deleteCategory', {{ $category->id }}, 'Are you sure?', 'This category will be permanently deleted.')"

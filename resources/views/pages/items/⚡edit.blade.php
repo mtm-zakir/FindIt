@@ -41,7 +41,7 @@ new #[Layout('layouts.app')] #[Title('Edit Item')] class extends Component
 
     public function mount(Item $item): void
     {
-        if ($item->user_id !== auth()->id() && ! auth()->user()->isAdmin()) {
+        if ($item->user_id !== auth()->id() && ! auth()->user()->can('Items-Edit')) {
             abort(403, 'You are not authorized to edit another user\'s report.');
         }
 
@@ -55,6 +55,11 @@ new #[Layout('layouts.app')] #[Title('Edit Item')] class extends Component
         $this->geo_location = $item->geo_location ?? '';
         $this->status = $item->status;
         $this->existingImages = $item->allImagePaths();
+    }
+
+    public function rendering(\Illuminate\View\View $view): void
+    {
+        $view->layout(auth()->user()->isAdmin() ? 'layouts.app' : 'layouts.member');
     }
 
     public function updatedNewPhotos(): void
@@ -89,7 +94,7 @@ new #[Layout('layouts.app')] #[Title('Edit Item')] class extends Component
 
     public function save(): void
     {
-        if ($this->item->user_id !== auth()->id() && ! auth()->user()->isAdmin()) {
+        if ($this->item->user_id !== auth()->id() && ! auth()->user()->can('Items-Edit')) {
             abort(403);
         }
 

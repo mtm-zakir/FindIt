@@ -65,3 +65,46 @@ test('super admin role cannot be deleted', function () {
 
     expect(Role::query()->where('name', 'Super Admin')->exists())->toBeTrue();
 });
+
+test('create role hides admin modules when user portal permission is selected and vice versa', function () {
+    $this->seed(DatabaseSeeder::class);
+
+    $superAdmin = User::query()->where('email', 'a@b.com')->firstOrFail();
+
+    $portalPermission = Permission::query()->where('name', 'Portal-Dashboard')->firstOrFail();
+    $adminPermission = Permission::query()->where('name', 'Users-Page')->firstOrFail();
+
+    $this->actingAs($superAdmin);
+
+    Livewire::test('pages::roles.create')
+        ->assertSee('User Portal Module')
+        ->assertSee('Users Module')
+        ->set('selectedPermissions', [$portalPermission->id])
+        ->assertSee('User Portal Module')
+        ->assertDontSee('Users Module')
+        ->set('selectedPermissions', [])
+        ->assertSee('User Portal Module')
+        ->assertSee('Users Module')
+        ->set('selectedPermissions', [$adminPermission->id])
+        ->assertSee('Users Module')
+        ->assertDontSee('User Portal Module');
+});
+
+test('edit role hides opposite permission group based on assigned permissions', function () {
+    $this->seed(DatabaseSeeder::class);
+
+    $superAdmin = User::query()->where('email', 'a@b.com')->firstOrFail();
+
+    $memberRole = Role::query()->where('name', 'User')->firstOrFail();
+    $adminRole = Role::query()->where('name', 'Admin')->firstOrFail();
+
+    $this->actingAs($superAdmin);
+
+    Livewire::test('pages::roles.edit', ['role' => $memberRole])
+        ->assertSee('User Portal Module')
+        ->assertDontSee('Users Module');
+
+    Livewire::test('pages::roles.edit', ['role' => $adminRole])
+        ->assertSee('Users Module')
+        ->assertDontSee('User Portal Module');
+});
