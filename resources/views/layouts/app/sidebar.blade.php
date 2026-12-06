@@ -81,7 +81,7 @@
 
                 <div class="flex flex-col gap-0.5">
                     <div class="px-3 py-1.5 text-xs font-semibold uppercase tracking-wider text-zinc-400 leading-none truncate in-data-flux-sidebar-collapsed-desktop:hidden">{{ __('Account') }}</div>
-                    <flux:sidebar.item icon="cog-6-tooth" :href="route('profile.edit')" :current="request()->routeIs('profile.*') || request()->routeIs('user-password.*') || request()->routeIs('two-factor.*') || request()->routeIs('appearance.*')" wire:navigate>
+                    <flux:sidebar.item icon="cog-6-tooth" :href="route('profile.edit')" :current="request()->routeIs('profile.*') || request()->routeIs('security.*') || request()->routeIs('settings.*') || request()->routeIs('user-password.*') || request()->routeIs('two-factor.*')" wire:navigate>
                         {{ __('Settings') }}
                     </flux:sidebar.item>
                 </div>
