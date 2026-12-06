@@ -15,9 +15,10 @@ class DatabaseSeeder extends Seeder
             PermissionSeeder::class,
             RoleSeeder::class,
             SuperAdminSeeder::class,
-            UserSeeder::class,
+            SampleUserSeeder::class,
             CategorySeeder::class,
             //ItemSeeder::class,
+            //UserSeeder::class,
         ]);
     }
 }

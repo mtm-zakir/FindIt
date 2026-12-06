@@ -24,7 +24,7 @@ class RoleSeeder extends Seeder
                 'Categories-Page', 'Categories-Create', 'Categories-Edit', 'Categories-View', 'Categories-Delete',
                 'Users-Page', 'Users-Create', 'Users-Edit', 'Users-View', 'Users-Delete',
                 'Roles-Page', 'Roles-Create', 'Roles-Edit', 'Roles-View', 'Roles-Delete',
-                'Settings-Profile', 'Settings-Security', 'Settings-Company',
+                'Settings-Profile', 'Settings-Security',
             ],
             'User' => [
                 'Portal-Dashboard',
