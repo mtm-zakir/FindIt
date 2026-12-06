@@ -81,7 +81,7 @@ new #[Layout('layouts.public')] #[Title('FindIt — Public Lost and Found Manage
                 ->latest('id')
                 ->limit(7)
                 ->get(),
-            'categories' => \Illuminate\Support\Facades\Cache::remember('findit.categories', 300, fn () => Category::query()->orderBy('name')->get()),
+            'categories' => \Illuminate\Support\Facades\Cache::remember('findit.categories.map', 300, fn (): array => Category::query()->orderBy('name')->pluck('name', 'id')->all()),
             'stats' => \Illuminate\Support\Facades\Cache::remember('findit.home_stats', 60, function (): array {
                 $agg = Item::query()
                     ->selectRaw("
@@ -441,8 +441,8 @@ new #[Layout('layouts.public')] #[Title('FindIt — Public Lost and Found Manage
                             class="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#020F22] focus:outline-none dark:border-zinc-700 dark:bg-zinc-950 dark:text-white"
                         >
                             <option value="">All Categories</option>
-                            @foreach ($categories as $cat)
-                                <option value="{{ $cat->id }}">{{ $cat->name }}</option>
+                            @foreach ($categories as $catId => $catName)
+                                <option value="{{ $catId }}">{{ $catName }}</option>
                             @endforeach
                         </select>
                     </div>
