@@ -20,6 +20,11 @@ new #[Layout('layouts.member')] #[Title('Item Details')] class extends Component
             abort(403);
         }
 
+        $isPublic = in_array($item->status, ['published', 'claim_pending', 'recovered'], true);
+        if (! $isPublic && $item->user_id !== auth()->id() && ! auth()->user()->can('Items-View')) {
+            abort(403);
+        }
+
         $this->item = $item->load(['category', 'user', 'claims.user']);
     }
 

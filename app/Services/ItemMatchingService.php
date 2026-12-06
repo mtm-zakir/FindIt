@@ -17,10 +17,16 @@ class ItemMatchingService
         $oppositeType = $source->type === 'lost' ? 'found' : 'lost';
 
         $candidates = Item::query()
-            ->with(['category', 'user'])
+            ->with(['category:id,name', 'user:id,name'])
             ->where('id', '!=', $source->id)
             ->where('type', $oppositeType)
             ->publiclyVisible()
+            ->where(function ($query) use ($source): void {
+                $query->where('category_id', $source->category_id)
+                    ->orWhere('date_occurred', '>=', $source->date_occurred->copy()->subDays(90));
+            })
+            ->latest('id')
+            ->limit(100)
             ->get();
 
         $sourceKeywords = $this->extractKeywords($source->title.' '.$source->description);

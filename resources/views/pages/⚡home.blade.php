@@ -81,12 +81,22 @@ new #[Layout('layouts.public')] #[Title('FindIt — Public Lost and Found Manage
                 ->latest('id')
                 ->limit(7)
                 ->get(),
-            'categories' => Category::query()->orderBy('name')->get(),
-            'stats' => [
-                'lost_count' => Item::query()->publiclyVisible()->where('type', 'lost')->count(),
-                'found_count' => Item::query()->publiclyVisible()->where('type', 'found')->count(),
-                'recovered_count' => Item::query()->where('status', 'recovered')->count(),
-            ],
+            'categories' => \Illuminate\Support\Facades\Cache::remember('findit.categories', 300, fn () => Category::query()->orderBy('name')->get()),
+            'stats' => \Illuminate\Support\Facades\Cache::remember('findit.home_stats', 60, function (): array {
+                $agg = Item::query()
+                    ->selectRaw("
+                        SUM(CASE WHEN status IN ('published', 'claim_pending', 'recovered') AND type = 'lost' THEN 1 ELSE 0 END) as lost_count,
+                        SUM(CASE WHEN status IN ('published', 'claim_pending', 'recovered') AND type = 'found' THEN 1 ELSE 0 END) as found_count,
+                        SUM(CASE WHEN status = 'recovered' THEN 1 ELSE 0 END) as recovered_count
+                    ")
+                    ->first();
+
+                return [
+                    'lost_count' => (int) ($agg->lost_count ?? 0),
+                    'found_count' => (int) ($agg->found_count ?? 0),
+                    'recovered_count' => (int) ($agg->recovered_count ?? 0),
+                ];
+            }),
         ];
     }
 };
@@ -124,7 +134,7 @@ new #[Layout('layouts.public')] #[Title('FindIt — Public Lost and Found Manage
                         <a
                             href="{{ route('portal.dashboard') }}"
                             wire:navigate
-                            class="global-button inline-flex h-[42px] items-center gap-1.5 px-4 text-xs font-semibold sm:text-sm"
+                            class="global-button inline-flex h-[42px] items-center gap-1.5 px-2.5 text-xs font-semibold sm:px-4 sm:text-sm"
                         >
                             <span>Dashboard</span>
                         </a>

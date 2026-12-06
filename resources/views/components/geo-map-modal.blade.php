@@ -73,7 +73,7 @@
             <template x-if="embedUrl">
                 <iframe
                     :src="embedUrl"
-                    class="h-[380px] w-full border-0"
+                    class="h-[280px] w-full border-0 sm:h-[380px]"
                     loading="lazy"
                     referrerpolicy="no-referrer-when-downgrade"
                 ></iframe>

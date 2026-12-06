@@ -14,6 +14,13 @@ class ItemImageController extends Controller
      */
     public function __invoke(Request $request, Item $item): StreamedResponse
     {
+        $isPublic = in_array($item->status, ['published', 'claim_pending', 'recovered'], true);
+        $user = $request->user();
+
+        if (! $isPublic && $item->user_id !== $user?->id && ! $user?->can('Items-View')) {
+            abort(403);
+        }
+
         $paths = $item->allImagePaths();
         $index = max(0, $request->integer('index', 0));
         $path = $paths[$index] ?? null;

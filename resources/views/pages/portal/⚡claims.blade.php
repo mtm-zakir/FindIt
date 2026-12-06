@@ -104,7 +104,7 @@ new #[Layout('layouts.member')] #[Title('My Claims')] class extends Component
                 class="w-full flex-1 rounded-md border border-zinc-300 bg-zinc-50 px-3 py-1.5 text-xs text-zinc-900 placeholder:text-zinc-400 focus:border-[#047857] focus:outline-none"
             />
 
-            <div class="flex shrink-0 items-center gap-1.5">
+            <div class="flex shrink-0 flex-wrap items-center gap-1.5">
                 @foreach (['' => 'All', 'pending' => 'Pending', 'approved' => 'Approved', 'rejected' => 'Rejected'] as $val => $label)
                     <button
                         type="button"

@@ -137,7 +137,7 @@ new #[Layout('layouts.app')] #[Title('View Role')] class extends Component
                     <div class="flex items-center gap-3">
                         <span class="w-36 shrink-0 text-left text-xs font-semibold text-zinc-500 sm:w-40 sm:text-sm">Assigned Users</span>
                         <span class="w-4 shrink-0 text-center text-xs font-semibold text-zinc-400 sm:text-sm">:</span>
-                        <span class="text-xs font-medium text-zinc-900 sm:text-sm">{{ $role->users->count() }} users</span>
+                        <span class="text-xs font-medium text-zinc-900 sm:text-sm">{{ $role->users()->count() }} users</span>
                     </div>
 
                     <div class="flex items-start gap-3">

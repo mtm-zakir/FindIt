@@ -50,19 +50,40 @@ new #[Layout('layouts.app')] #[Title('Dashboard')] class extends Component
 
     public function with(): array
     {
-        $totalItems = Item::query()->count();
-        $lostCount = Item::query()->where('type', 'lost')->count();
-        $foundCount = Item::query()->where('type', 'found')->count();
-        $pendingApprovals = Item::query()->where('status', 'pending_approval')->count();
-        $pendingClaims = Claim::query()->where('status', 'pending')->count();
-        $recoveredCount = Item::query()->where('status', 'recovered')->count();
+        $itemAgg = Item::query()
+            ->selectRaw("
+                COUNT(*) as total_items,
+                SUM(CASE WHEN type = 'lost' THEN 1 ELSE 0 END) as lost_count,
+                SUM(CASE WHEN type = 'found' THEN 1 ELSE 0 END) as found_count,
+                SUM(CASE WHEN status = 'pending_approval' THEN 1 ELSE 0 END) as pending_approvals,
+                SUM(CASE WHEN status = 'recovered' THEN 1 ELSE 0 END) as recovered_count,
+                SUM(CASE WHEN status = 'published' THEN 1 ELSE 0 END) as published_count,
+                SUM(CASE WHEN status = 'claim_pending' THEN 1 ELSE 0 END) as claim_pending_count,
+                SUM(CASE WHEN status IN ('closed', 'rejected') THEN 1 ELSE 0 END) as closed_rejected_count
+            ")
+            ->first();
+
+        $claimAgg = Claim::query()
+            ->selectRaw("
+                SUM(CASE WHEN status = 'pending' THEN 1 ELSE 0 END) as pending_claims,
+                SUM(CASE WHEN status = 'approved' THEN 1 ELSE 0 END) as approved_claims,
+                SUM(CASE WHEN status = 'rejected' THEN 1 ELSE 0 END) as rejected_claims
+            ")
+            ->first();
+
+        $totalItems = (int) ($itemAgg->total_items ?? 0);
+        $lostCount = (int) ($itemAgg->lost_count ?? 0);
+        $foundCount = (int) ($itemAgg->found_count ?? 0);
+        $pendingApprovals = (int) ($itemAgg->pending_approvals ?? 0);
+        $recoveredCount = (int) ($itemAgg->recovered_count ?? 0);
+        $pendingClaims = (int) ($claimAgg->pending_claims ?? 0);
 
         $recoveryRate = $totalItems > 0 ? (int) round(($recoveredCount / $totalItems) * 100) : 0;
         $lostRate = $totalItems > 0 ? (int) round(($lostCount / $totalItems) * 100) : 0;
         $foundRate = $totalItems > 0 ? (int) round(($foundCount / $totalItems) * 100) : 0;
 
         $recentItems = Item::query()
-            ->with(['category', 'user'])
+            ->with(['category:id,name', 'user:id,name'])
             ->when($this->itemFilter === 'lost', fn ($q) => $q->where('type', 'lost'))
             ->when($this->itemFilter === 'found', fn ($q) => $q->where('type', 'found'))
             ->when($this->itemFilter === 'pending_approval', fn ($q) => $q->where('status', 'pending_approval'))
@@ -75,7 +96,7 @@ new #[Layout('layouts.app')] #[Title('Dashboard')] class extends Component
             ->get();
 
         $recentClaims = Claim::query()
-            ->with(['item', 'user'])
+            ->with(['item:id,title', 'user:id,name'])
             ->latest()
             ->limit(5)
             ->get();
@@ -86,8 +107,19 @@ new #[Layout('layouts.app')] #[Title('Dashboard')] class extends Component
             ->limit(5)
             ->get();
 
-        $approvedClaims = Claim::query()->where('status', 'approved')->count();
-        $rejectedClaims = Claim::query()->where('status', 'rejected')->count();
+        $approvedClaims = (int) ($claimAgg->approved_claims ?? 0);
+        $rejectedClaims = (int) ($claimAgg->rejected_claims ?? 0);
+
+        $trendRows = Item::query()
+            ->selectRaw('DATE(created_at) as day, type, COUNT(*) as total')
+            ->where('created_at', '>=', now()->subDays(6)->startOfDay())
+            ->groupBy('day', 'type')
+            ->get();
+
+        $trendMap = [];
+        foreach ($trendRows as $row) {
+            $trendMap[$row->day][$row->type] = (int) $row->total;
+        }
 
         $trendLabels = [];
         $trendLost = [];
@@ -96,16 +128,16 @@ new #[Layout('layouts.app')] #[Title('Dashboard')] class extends Component
             $day = now()->subDays($i);
             $dateStr = $day->toDateString();
             $trendLabels[] = $day->format('M d');
-            $trendLost[] = Item::query()->where('type', 'lost')->whereDate('created_at', $dateStr)->count();
-            $trendFound[] = Item::query()->where('type', 'found')->whereDate('created_at', $dateStr)->count();
+            $trendLost[] = $trendMap[$dateStr]['lost'] ?? 0;
+            $trendFound[] = $trendMap[$dateStr]['found'] ?? 0;
         }
 
         $statusBreakdown = [
-            Item::query()->where('status', 'published')->count(),
+            (int) ($itemAgg->published_count ?? 0),
             $pendingApprovals,
-            Item::query()->where('status', 'claim_pending')->count(),
+            (int) ($itemAgg->claim_pending_count ?? 0),
             $recoveredCount,
-            Item::query()->whereIn('status', ['closed', 'rejected'])->count(),
+            (int) ($itemAgg->closed_rejected_count ?? 0),
         ];
 
         return [
